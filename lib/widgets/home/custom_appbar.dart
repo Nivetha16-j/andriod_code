@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
+import 'package:junubullion/providers/graph_provider.dart';
 import 'package:junubullion/providers/home_provider.dart';
 import 'package:junubullion/screens/main_screen.dart';
 import 'package:junubullion/theme/app_colors.dart';
@@ -131,6 +131,7 @@ class _CustomAppBarState extends State<CustomAppBar> {
       'EUR',
       'AED',
       'CNY',
+      'TWD',
     ];
 
     return Consumer<CurrencyProvider>(
@@ -170,12 +171,44 @@ class _CustomAppBarState extends State<CustomAppBar> {
                 fontWeight: FontWeight.w600,
               ),
 
-              onChanged: (String? value) {
-                if (value == null) return;
+              onChanged: (String? value) async {
+                if (value == null || value == selectedCurrency) return;
 
-                debugPrint('Currency changed to: $value');
+                final unit = currencyProvider.selectedUnit;
+                final home = context.read<HomeProvider>();
+                final graph = context.read<GraphProvider>();
+                final nav = Navigator.of(context, rootNavigator: true);
+
+                showDialog(
+                  context: context,
+                  barrierDismissible: false,
+                  barrierColor: Colors.black45,
+                  builder: (_) => const PopScope(
+                    canPop: false,
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: AppColors.primaryRed,
+                      ),
+                    ),
+                  ),
+                );
 
                 currencyProvider.changeCurrency(value);
+
+                try {
+                  await Future.wait([
+                    home.fetchHomeData(currency: value, unit: unit),
+                    graph.fetchSingleGraph(
+                      currency: value,
+                      unit: unit,
+                      range: graph.range,
+                    ),
+                  ]);
+                } catch (e) {
+                  debugPrint('Currency change failed: $e');
+                } finally {
+                  if (nav.canPop()) nav.pop();
+                }
               },
 
               items: currencies.map((currency) {

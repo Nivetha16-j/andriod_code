@@ -465,7 +465,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                     Container(
                       width: double.infinity,
                       decoration: BoxDecoration(
-                        color: AppColors.pinkBg.withOpacity(0.5),
+                        color: AppColors.pinkBg.withOpacity(0.35),
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(color: AppColors.limeYellow),
                       ),
@@ -474,14 +474,21 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            Text(
-                              "Special Welcome Offer!",
-                              style: TextStyle(
-                                color: AppColors.limeYellow,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  "Special Welcome Offer!",
+                                  style: TextStyle(
+                                    color: AppColors.limeYellow,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Image.asset("assets/reg.png"),
+                              ],
                             ),
+
                             const SizedBox(height: 4),
                             Text(
                               "GET 10 GRAMS OF SILVER FREE!",
@@ -497,7 +504,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: AppColors.white,
-                                fontSize: 13,
+                                fontSize: 15,
                                 fontWeight: FontWeight.w500,
                               ),
                             ),

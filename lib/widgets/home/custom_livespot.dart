@@ -31,6 +31,10 @@ class LiveSpotPriceCard extends StatefulWidget {
 }
 
 class _LiveSpotPriceCardState extends State<LiveSpotPriceCard> {
+  Timer? _timer;
+  Timer? _graphTimer;
+  bool _isGraphLoading = false;
+
   @override
   void initState() {
     super.initState();
@@ -38,14 +42,18 @@ class _LiveSpotPriceCardState extends State<LiveSpotPriceCard> {
     _spotPrice = widget.spotPricesData;
 
     _fetchSpotPrice();
-
     _timer = Timer.periodic(const Duration(seconds: 1), (_) {
       _fetchSpotPrice();
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      _fetchGraph(); // uses rangeCodes[selectedIndex], which is '1d' by default
+      _fetchGraph();
+    });
+
+    // auto-refresh the chart
+    _graphTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      _fetchGraph();
     });
   }
 
@@ -68,6 +76,7 @@ class _LiveSpotPriceCardState extends State<LiveSpotPriceCard> {
   @override
   void dispose() {
     _timer?.cancel();
+    _graphTimer?.cancel();
     super.dispose();
   }
 
@@ -97,12 +106,21 @@ class _LiveSpotPriceCardState extends State<LiveSpotPriceCard> {
     'all',
   ];
 
-  void _fetchGraph() {
-    context.read<GraphProvider>().fetchSingleGraph(
-      currency: widget.selectedCurrency,
-      unit: widget.selectedUnit,
-      range: rangeCodes[selectedIndex],
-    );
+  Future<void> _fetchGraph({bool silent = false}) async {
+    if (!mounted) return;
+    if (silent && _isGraphLoading) return; // only throttle timer refreshes
+
+    if (silent) _isGraphLoading = true;
+    try {
+      await context.read<GraphProvider>().fetchSingleGraph(
+        currency: widget.selectedCurrency,
+        unit: widget.selectedUnit,
+        range: rangeCodes[selectedIndex],
+        silent: silent,
+      );
+    } finally {
+      if (silent) _isGraphLoading = false;
+    }
   }
 
   final List<String> currencies = [
@@ -123,7 +141,6 @@ class _LiveSpotPriceCardState extends State<LiveSpotPriceCard> {
   };
 
   Map<String, dynamic>? _spotPrice;
-  Timer? _timer;
 
   bool _isLoading = false;
 

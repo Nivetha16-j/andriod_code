@@ -1,5 +1,6 @@
-import 'dart:developer';
 import 'dart:async';
+import 'dart:developer';
+
 import 'package:flutter/material.dart';
 import 'package:junubullion/routes/app_routes.dart';
 import 'package:junubullion/services/app_bootstrap.dart';
@@ -13,77 +14,41 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  late Animation<double> _fadeAnimation;
-
+class _SplashScreenState extends State<SplashScreen> {
   VideoPlayerController? _videoController;
 
   bool _hasNavigated = false;
 
-  Timer? _fallbackTimer;
-  Timer? _initializationTimer;
+  Timer? _initializationTimer; // video never initialized
+  Timer? _fallbackTimer; // video never completed
+  Timer? _stallTimer; // video initialized but not advancing
 
   @override
   void initState() {
     super.initState();
 
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-
-    _scaleAnimation = Tween<double>(
-      begin: 0.5,
-      end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeOutBack,
-      ),
-    );
-
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(
-      CurvedAnimation(
-        parent: _controller,
-        curve: Curves.easeIn,
-      ),
-    );
-
-    _controller.forward();
-
     // Fallback if video initialization gets stuck.
-    _initializationTimer = Timer(
-      const Duration(seconds: 10),
-      () {
-        if (!_hasNavigated &&
-            (_videoController == null ||
-                !_videoController!.value.isInitialized)) {
-          log("Video initialization timeout");
-          _navigateOnce();
-        }
-      },
-    );
+    _initializationTimer = Timer(const Duration(seconds: 4), () {
+      if (_hasNavigated) return;
+      final v = _videoController;
+      if (v == null || !v.value.isInitialized) {
+        log('Video initialization timeout');
+        _navigateOnce();
+      }
+    });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || _hasNavigated) return;
-
-      _videoController = VideoPlayerController.asset(
-        'assets/logo/video.mp4',
-      );
-
       _initializeVideo();
     });
   }
 
   Future<void> _initializeVideo() async {
-    final video = _videoController;
-    if (video == null) return;
+    final video = VideoPlayerController.asset(
+      'assets/logo/video.mp4',
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
+    _videoController = video;
 
     try {
       await video.initialize();
@@ -93,94 +58,107 @@ class _SplashScreenState extends State<SplashScreen>
       _initializationTimer?.cancel();
 
       await video.setLooping(false);
-
       video.addListener(_videoListener);
+
+      // Show the video surface right away (don't wait for play()).
+      setState(() {});
+
+      // Don't await play(): on some devices it returns late.
+      video.play();
 
       // Fallback if playback freezes or completion is not detected.
       _fallbackTimer = Timer(
-        video.value.duration + const Duration(seconds: 5),
+        video.value.duration + const Duration(seconds: 2),
         () {
           if (!_hasNavigated) {
-            log("Video fallback timer triggered");
+            log('Video fallback timer triggered');
             _navigateOnce();
           }
         },
       );
 
-      await video.play();
+      // Watchdog: initialized, but the decoder never started advancing.
+      _stallTimer = Timer(const Duration(seconds: 2), () {
+        if (_hasNavigated) return;
+        if (video.value.position == Duration.zero) {
+          log('Video not advancing, skipping');
+          _navigateOnce();
+        }
+      });
 
-      if (mounted) {
-        setState(() {});
-      }
-
-      log("Video duration: ${video.value.duration}");
+      log('Video duration: ${video.value.duration}');
     } catch (e) {
-      log("Splash video error: $e");
+      log('Splash video error: $e');
       _navigateOnce();
     }
   }
 
   void _videoListener() {
     final video = _videoController;
+    if (video == null || !video.value.isInitialized || _hasNavigated) return;
 
-    if (video == null || !video.value.isInitialized) return;
+    final value = video.value;
 
-    if (video.value.hasError) {
-      log("Video playback error: ${video.value.errorDescription}");
+    if (value.hasError) {
+      log('Video playback error: ${value.errorDescription}');
       _navigateOnce();
       return;
     }
 
-    if (video.value.isCompleted && !_hasNavigated) {
-      log("Splash video completed");
+    final duration = value.duration;
+    final nearEnd =
+        duration > Duration.zero &&
+        value.position >= duration - const Duration(milliseconds: 150);
+
+    if (value.isCompleted || nearEnd) {
+      log('Splash video completed');
       _navigateOnce();
     }
   }
 
   void _navigateOnce() {
     if (_hasNavigated || !mounted) return;
-
     _hasNavigated = true;
 
-    _fallbackTimer?.cancel();
     _initializationTimer?.cancel();
+    _fallbackTimer?.cancel();
+    _stallTimer?.cancel();
 
     checkLogin();
   }
 
   Future<void> checkLogin() async {
+    var loggedIn = false;
+
     try {
-      await AppBootstrap.ready;
-
-      final loggedIn = await SessionManager.isLoggedIn();
-
-      log("Logged In: $loggedIn");
-
-      if (!mounted) return;
-
-      Navigator.pushNamedAndRemoveUntil(
-        context,
-        loggedIn ? AppRoutes.home : AppRoutes.login,
-        (route) => false,
-      );
+      await AppBootstrap.ready.timeout(const Duration(seconds: 8));
+      loggedIn = await SessionManager.isLoggedIn();
+      log('Logged In: $loggedIn');
     } catch (e) {
-      log("Splash navigation error: $e");
+      // Never leave the user stuck on the splash screen.
+      log('Splash bootstrap error: $e');
     }
+
+    if (!mounted) return;
+
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      loggedIn ? AppRoutes.home : AppRoutes.login,
+      (route) => false,
+    );
   }
 
   @override
   void dispose() {
-    _fallbackTimer?.cancel();
     _initializationTimer?.cancel();
+    _fallbackTimer?.cancel();
+    _stallTimer?.cancel();
 
     final video = _videoController;
-
     if (video != null) {
       video.removeListener(_videoListener);
       video.dispose();
     }
-
-    _controller.dispose();
 
     super.dispose();
   }

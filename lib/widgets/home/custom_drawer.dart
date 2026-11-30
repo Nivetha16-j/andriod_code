@@ -16,6 +16,7 @@ import 'package:provider/provider.dart';
 import 'package:junubullion/providers/language_provider.dart';
 import 'package:google_mlkit_translation/google_mlkit_translation.dart';
 import 'dart:developer';
+import 'package:url_launcher/url_launcher.dart';
 
 class CustomDrawer extends StatefulWidget {
   const CustomDrawer({super.key});
@@ -446,17 +447,21 @@ class _CustomDrawerState extends State<CustomDrawer> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
-                        Image.asset(
-                          "assets/telegram.png",
-                          width: 40,
-                          height: 40,
+                        // _socialIcon(
+                        //   "assets/telegram.png",
+                        //   "https://t.me/YOUR_TELEGRAM_USERNAME", // replace with your link
+                        // ),
+                        _socialIcon(
+                          "assets/fb.png",
+                          "https://www.facebook.com/people/Junu-Bullion/61575316200498/",
                         ),
-                        Image.asset("assets/fb.png", width: 40, height: 40),
-                        Image.asset("assets/insta.png", width: 40, height: 40),
-                        Image.asset(
+                        _socialIcon(
+                          "assets/insta.png",
+                          "https://www.instagram.com/junu_bullion/",
+                        ),
+                        _socialIcon(
                           "assets/youtube.png",
-                          width: 40,
-                          height: 40,
+                          "https://www.youtube.com/channel/UC0xAEq7f2gW1EsffESOodVA",
                         ),
                       ],
                     ),
@@ -815,4 +820,22 @@ class _CustomDrawerState extends State<CustomDrawer> {
       },
     );
   }
+}
+
+Future<void> _openLink(String url) async {
+  final uri = Uri.parse(url);
+  if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    debugPrint('Could not launch $url');
+  }
+}
+
+Widget _socialIcon(String asset, String url) {
+  return InkWell(
+    onTap: () => _openLink(url),
+    borderRadius: BorderRadius.circular(8),
+    child: Padding(
+      padding: const EdgeInsets.all(4),
+      child: Image.asset(asset, width: 40, height: 40),
+    ),
+  );
 }

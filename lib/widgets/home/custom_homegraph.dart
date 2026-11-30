@@ -32,9 +32,6 @@ class HomeGraph extends StatelessWidget {
   // "27 Oct"
   String _formatDay(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 
-  // "Oct 2026"
-  String _formatMonthYear(DateTime d) => '${_months[d.month - 1]} ${d.year}';
-
   // 1y, 5y, 10y, all
   bool get _isLongRange {
     final String range = (chartData['range']?.toString() ?? '').toLowerCase();

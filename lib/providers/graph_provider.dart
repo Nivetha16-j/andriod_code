@@ -4,7 +4,7 @@ import 'package:junubullion/services/graph_services.dart';
 class GraphProvider extends ChangeNotifier {
   bool isLoading = false;
   int _requestId = 0;
-
+  String range = '1d';
   String? errorMessage;
 
   Map<String, dynamic>? graphData;
@@ -20,12 +20,16 @@ class GraphProvider extends ChangeNotifier {
     String currency = 'USD',
     String unit = 'Gram',
     String range = '1d',
+    bool silent = false, // true for timer refreshes
   }) async {
+    this.range = range;
     final int requestId = ++_requestId;
 
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
+    if (!silent) {
+      isLoading = true;
+      errorMessage = null;
+      notifyListeners();
+    }
 
     try {
       final data = await GraphServices.fetchGraph(
@@ -35,11 +39,16 @@ class GraphProvider extends ChangeNotifier {
       );
       if (requestId != _requestId) return;
       graphData = data;
+      errorMessage = null;
     } catch (e) {
       if (requestId != _requestId) return;
+      debugPrint('Graph fetch failed for range=$range: $e');
+
+      // On a background refresh, keep the current chart and stay quiet
+      if (silent) return;
+
       errorMessage = e.toString();
       graphData = null; // don't keep showing the previous range's graph
-      debugPrint('Graph fetch failed for range=$range: $e');
     }
 
     isLoading = false;

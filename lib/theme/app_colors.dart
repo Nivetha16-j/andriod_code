@@ -76,11 +76,11 @@ class AppColors {
   static const Color green = Color.fromRGBO(26, 148, 67, 1);
   static const Color offWhite = Color.fromRGBO(255, 248, 230, 1);
   static const Color sandal = Color.fromRGBO(252, 252, 244, 1);
-  static const Color lightYellow = Color.fromRGBO(255, 186, 73, 1);
+  static const Color lightYellow = Color.fromRGBO(244, 218, 44, 1);
   static const Color lightBlue = Color.fromRGBO(227, 236, 248, 1);
   static const Color yellowBg = Color.fromRGBO(255, 246, 215, 1);
   static const Color jscTitle = Color.fromRGBO(23, 77, 67, 1);
   static const Color gspTitle = Color.fromRGBO(135, 101, 42, 1);
   static const Color limeYellow = Color.fromRGBO(251, 232, 159, 1);
-  static const Color pinkBg = Color.fromRGBO(243, 172, 172, 1);
+  static const Color pinkBg = Color.fromRGBO(254, 90, 90, 1);
 }
