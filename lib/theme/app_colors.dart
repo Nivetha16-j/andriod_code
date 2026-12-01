@@ -83,4 +83,5 @@ class AppColors {
   static const Color gspTitle = Color.fromRGBO(135, 101, 42, 1);
   static const Color limeYellow = Color.fromRGBO(251, 232, 159, 1);
   static const Color pinkBg = Color.fromRGBO(254, 90, 90, 1);
+  static const Color pinkBorder = Color.fromRGBO(243, 172, 172, 1);
 }

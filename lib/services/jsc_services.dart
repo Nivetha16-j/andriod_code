@@ -617,4 +617,129 @@ class JscService {
       responseData['message'] ?? 'Unable to create Stripe payment session.',
     );
   }
+
+  static Future<Map<String, dynamic>> getWallet({
+    required String currency,
+  }) async {
+    final token = await SessionManager.getToken();
+
+    final response = await http.get(
+      Uri.parse(
+        '$baseUrl/my-wallet',
+      ).replace(queryParameters: {'currency': currency}),
+      headers: {'Accept': 'application/json', 'Authorization': 'Bearer $token'},
+    );
+
+    final data = jsonDecode(response.body);
+
+    log("getttt $data......${response.statusCode}");
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data['success'] == true) {
+      return data;
+    }
+
+    throw Exception(data['message'] ?? 'Unable to unlock balances.');
+  }
+
+  static Future<Map<String, dynamic>> addWithdraw({
+    required String currency,
+    required String amount,
+    required String cusName,
+    required String bankName,
+    required String accountNumber,
+    required String routingCode,
+  }) async {
+    final token = await SessionManager.getToken();
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/my-wallet/withdraw'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        "currency": currency,
+        "withdraw_amount": amount,
+        "account_name": cusName,
+        "bank_name": bankName,
+        "account_number": accountNumber,
+        "routing_code": routingCode,
+      }),
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    log("resssssssssssssd: $responseData");
+
+    if (response.statusCode == 200) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Unable to create Stripe payment session.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> addPayNow({
+    required String currency,
+    required String amount,
+  }) async {
+    log("addPayNow called with currency: $currency, amount: $amount");
+    final token = await SessionManager.getToken();
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/my-wallet/add-money/paynow'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({"currency": currency, "amount": amount}),
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    log("resssssssssssssd: $responseData");
+
+    if (response.statusCode == 200) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Unable to create Stripe payment session.',
+    );
+  }
+
+  static Future<Map<String, dynamic>> addCard({
+    required String currency,
+    required String amount,
+  }) async {
+    log("addCard called with currency: $currency, amount: $amount");
+    final token = await SessionManager.getToken();
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/my-wallet/add-money'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({"currency": currency, "amount": amount}),
+    );
+
+    final responseData = jsonDecode(response.body);
+
+    log("resssssssssssssdc: $responseData");
+
+    if (response.statusCode == 200) {
+      return responseData;
+    }
+
+    throw Exception(
+      responseData['message'] ?? 'Unable to create Stripe payment session.',
+    );
+  }
 }

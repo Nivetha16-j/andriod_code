@@ -84,25 +84,25 @@ class _CustomWalletState extends State<CustomWallet> {
 
                 WalletMenuItem(
                   icon: Icons.dashboard_outlined,
-                  title: 'Dashboard',
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => JscDashboardScreen(),
-                      ),
-                    );
-                  },
-                ),
-
-                WalletMenuItem(
-                  icon: Icons.account_balance_wallet_outlined,
                   title: 'My Wallet',
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
                         builder: (context) => JscWalletScreen(),
+                      ),
+                    );
+                  },
+                ),
+
+                WalletMenuItem(
+                  icon: Icons.dashboard_outlined,
+                  title: 'Digital Savings',
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => JscDashboardScreen(),
                       ),
                     );
                   },
