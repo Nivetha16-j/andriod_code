@@ -25,6 +25,7 @@ class AccountService {
     required String name,
     required String email,
     required String phone,
+    required String fToken,
   }) async {
     final token = await SessionManager.getToken();
     final response = await http.put(
@@ -34,10 +35,15 @@ class AccountService {
         "Content-Type": "application/json",
         "Authorization": "Bearer $token",
       },
-      body: jsonEncode({"name": name, "email": email, "phone_number": phone}),
+      body: jsonEncode({
+        "name": name,
+        "email": email,
+        "phone_number": phone,
+        "firebase_token": fToken,
+      }),
     );
 
-    log("Update Account Status : ${response.statusCode}");
+    log("Update Account Status : ${response.body} ${response.statusCode}");
     log(response.body);
 
     return jsonDecode(response.body);

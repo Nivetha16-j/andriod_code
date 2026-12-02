@@ -26,6 +26,8 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
   TextEditingController newPasswordController = TextEditingController();
   TextEditingController confirmPasswordController = TextEditingController();
 
+  String fToken = "";
+
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
   int _currentIndex = 3;
 
@@ -126,6 +128,8 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                               name: nameController.text.trim(),
                               email: emailController.text.trim(),
                               phone: phoneController.text.trim(),
+                              firebase_token: fToken
+                                  .toString(), // pass it if your API can verify it
                             );
 
                             if (!mounted) return;
@@ -236,6 +240,8 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
       // 2. Fresh token containing the new number (send this to your backend)
       final idToken = await auth.currentUser!.getIdToken(true);
 
+      fToken = idToken.toString(); // Store the token for later use
+
       // 3. Sync backend
       if (!mounted) return;
       final provider = context.read<AccountProvider>();
@@ -243,7 +249,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
         name: nameController.text.trim(),
         email: emailController.text.trim(),
         phone: newPhone,
-        // idToken: idToken, // pass it if your API can verify it
+        firebase_token: fToken, // pass it if your API can verify it
       );
 
       if (!mounted) return;

@@ -37,6 +37,7 @@ class AccountProvider extends ChangeNotifier {
     required String name,
     required String email,
     required String phone,
+    required String firebase_token,
   }) async {
     isLoading = true;
     notifyListeners();
@@ -48,6 +49,7 @@ class AccountProvider extends ChangeNotifier {
         name: name,
         email: email,
         phone: phone,
+        fToken: firebase_token,
       );
 
       log("Update Account Response : $response");
