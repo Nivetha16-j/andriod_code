@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:junubullion/providers/account_provider.dart';
 import 'package:junubullion/providers/address_provider.dart';
 import 'package:junubullion/providers/balance_provider.dart';
@@ -26,6 +28,15 @@ import 'package:provider/provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  await dotenv.load(fileName: '.env');
+
+  final pk = dotenv.env['STRIPE_PUBLISHABLE_KEY'] ?? '';
+  Stripe.publishableKey = pk;
+  await Stripe.instance.applySettings();
+  debugPrint(
+    'Stripe pk in use: ${pk.length > 20 ? pk.substring(0, 20) : pk}...',
+  );
 
   final languageProvider = LanguageProvider();
 

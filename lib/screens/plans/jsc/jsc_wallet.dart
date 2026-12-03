@@ -100,7 +100,7 @@ class _JscWalletState extends State<JscWallet> {
     'EUR': '€',
     'AED': 'AED',
     'CNY': '¥',
-    'TWD': 'NT\$',
+    'NTD': 'NT\$',
   };
 
   @override

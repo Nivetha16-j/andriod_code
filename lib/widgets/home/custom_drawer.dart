@@ -383,29 +383,38 @@ class _CustomDrawerState extends State<CustomDrawer> {
                             ),
                           ),
                           SizedBox(height: 20),
-                          Container(
-                            color: AppColors.mustard,
-                            // decoration: BoxDecoration(
-                            //   borderRadius: BorderRadius.circular(5),
-                            // ),
-                            child: Padding(
-                              padding: const EdgeInsets.all(8.0),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Icon(
-                                    Icons.phone,
-                                    color: AppColors.primaryRed,
-                                  ),
-                                  SizedBox(height: 8),
-                                  TranslatedText(
-                                    "+65 83125775",
-                                    style: TextStyle(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
+                          GestureDetector(
+                            onTap: () {
+                              _openLink(
+                                "https://api.whatsapp.com/send/?phone=6583125775&text&type=phone_number&app_absent=0",
+                              );
+                            },
+                            child: Container(
+                              color: AppColors.mustard,
+                              // decoration: BoxDecoration(
+                              //   borderRadius: BorderRadius.circular(5),
+                              // ),
+                              child: Padding(
+                                padding: const EdgeInsets.all(8.0),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Image.asset(
+                                      "assets/wp.png",
+                                      height: 30,
+                                      width: 30,
+                                      // color: AppColors.primaryRed,
                                     ),
-                                  ),
-                                ],
+                                    SizedBox(height: 8),
+                                    TranslatedText(
+                                      "+91 8826111355",
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),

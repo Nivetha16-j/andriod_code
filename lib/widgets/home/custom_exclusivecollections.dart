@@ -1,12 +1,9 @@
 import 'dart:async';
 import 'dart:developer';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:junubullion/providers/cart_provider.dart';
 import 'package:junubullion/providers/convert_to_physical_provider.dart';
-import 'package:junubullion/screens/cart/cartscreen.dart';
 import 'package:junubullion/screens/main_screen.dart';
 import 'package:junubullion/screens/product/product_details.dart';
 import 'package:junubullion/services/home_services.dart';
@@ -67,23 +64,25 @@ class _ExclusiveCollectionsSectionState
   void didUpdateWidget(covariant ExclusiveCollectionsSection oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    // Currency/unit changed.
-    //
-    // We DO NOT change which 4 products are displayed.
-    // We only refresh their latest prices.
-    if (widget.currency != oldWidget.currency ||
-        widget.unit != oldWidget.unit) {
+    final currencyChanged =
+        widget.currency != oldWidget.currency || widget.unit != oldWidget.unit;
+
+    if (currencyChanged) {
       _refreshTimer?.cancel();
       _startAutoRefresh();
     }
 
-    // Parent provided a new product list.
-    //
-    // Only initialize if we don't already have our fixed 4 products.
-    if (_displayProducts.isEmpty &&
-        widget.products != null &&
-        widget.products!.isNotEmpty) {
-      _initializeProducts(widget.products);
+    final incoming = widget.products;
+    if (incoming != null &&
+        incoming.isNotEmpty &&
+        (_displayProducts.isEmpty ||
+            currencyChanged ||
+            !identical(incoming, oldWidget.products))) {
+      if (_displayProducts.isEmpty) {
+        _initializeProducts(incoming);
+      } else {
+        _updateDisplayedProducts(incoming);
+      }
     }
   }
 
@@ -93,10 +92,6 @@ class _ExclusiveCollectionsSectionState
     _pageController.dispose();
     super.dispose();
   }
-
-  // ============================================================
-  // INITIAL PRODUCT SET
-  // ============================================================
 
   void _initializeProducts(List<dynamic>? products) {
     if (products == null || products.isEmpty) {
@@ -110,6 +105,11 @@ class _ExclusiveCollectionsSectionState
         .toList();
 
     if (firstFew.isEmpty) return;
+
+    log(
+      "Exclusive initial products: "
+      "${firstFew.map((e) => '${e['id']} - ${e['name']}').toList()}",
+    );
 
     setStateIfMounted(() {
       _displayProducts = firstFew;
@@ -126,32 +126,29 @@ class _ExclusiveCollectionsSectionState
     _refreshTimer?.cancel();
 
     _refreshTimer = Timer.periodic(const Duration(seconds: 1), (_) async {
-      if (_isFetching || !mounted) {
-        return;
-      }
-
-      // Nothing has been initialized yet.
-      if (_displayProducts.isEmpty) {
-        return;
-      }
+      if (_isFetching || !mounted || _displayProducts.isEmpty) return;
 
       _isFetching = true;
 
+      final String requestCurrency = widget.currency;
+      final String requestUnit = widget.unit;
+
       try {
-        final homeData = await ApiService.fetchHomeData(
-          currency: widget.currency,
-          unit: _apiUnit(widget.unit),
+        final products = await _fetchLatestProducts(
+          requestCurrency,
+          requestUnit,
         );
 
-        final products =
-            homeData['data']?['exclusive_products'] as List<dynamic>?;
-
-        if (!mounted || products == null || products.isEmpty) {
+        // Ignore responses that belong to an old currency/unit
+        if (!mounted ||
+            requestCurrency != widget.currency ||
+            requestUnit != widget.unit) {
           return;
         }
 
-        log("product exccc ${products.length}");
+        if (products.isEmpty) return;
 
+        log('Exclusive refresh: received ${products.length} products');
         _updateDisplayedProducts(products);
       } catch (e) {
         debugPrint('Exclusive products refresh error: $e');
@@ -182,22 +179,28 @@ class _ExclusiveCollectionsSectionState
   // UPDATE ONLY EXISTING 4 PRODUCTS
   // ============================================================
 
+  /// Must return ALL exclusive products (all 12) priced in [currency]/[unit].
+  Future<List<dynamic>> _fetchLatestProducts(
+    String currency,
+    String unit,
+  ) async {
+    // TODO: replace this with the SAME call that loads your original 12 products.
+    // Right now it uses fetchHomeData, which only returns 7.
+    final homeData = await ApiService.fetchHomeData(
+      currency: currency,
+      unit: _apiUnit(unit),
+    );
+    return (homeData['data']?['exclusive_products'] as List<dynamic>?) ?? [];
+  }
+
   void _updateDisplayedProducts(List<dynamic> latestProducts) {
     final Map<String, Map<String, dynamic>> latestById = {};
 
     for (final item in latestProducts) {
-      if (item is! Map) {
-        continue;
-      }
-
+      if (item is! Map) continue;
       final product = Map<String, dynamic>.from(item);
-
       final id = product['id'];
-
-      if (id == null) {
-        continue;
-      }
-
+      if (id == null) continue;
       latestById[id.toString()] = product;
     }
 
@@ -205,37 +208,20 @@ class _ExclusiveCollectionsSectionState
 
     for (final oldProduct in _displayProducts) {
       final oldId = oldProduct['id'];
+      if (oldId == null) continue;
 
-      if (oldId == null) {
-        continue;
-      }
-
-      final latestProduct = latestById[oldId.toString()];
-
-      if (latestProduct != null) {
-        // Latest API data for the SAME product.
-        //
-        // This updates live_price, formatted_price, stock status, etc.
-        // but keeps the product identity/order fixed.
-        updatedProducts.add({...oldProduct, ...latestProduct});
-      } else {
-        // Product wasn't returned in this particular refresh.
-        //
-        // Keep the previous product instead of replacing it with
-        // another product.
-        updatedProducts.add(oldProduct);
-      }
+      final latest = latestById[oldId.toString()];
+      // Keep the product even if the API didn't return it this time
+      updatedProducts.add(
+        latest != null ? {...oldProduct, ...latest} : oldProduct,
+      );
     }
 
-    if (!mounted || updatedProducts.isEmpty) {
-      return;
-    }
+    if (!mounted || updatedProducts.isEmpty) return;
 
-    setState(() {
-      _displayProducts = updatedProducts;
-    });
+    setState(() => _displayProducts = updatedProducts);
+    // No page reset and no jumpToPage here, so scrolling keeps working
 
-    // Keep the exact same 4 products as digital products.
     _updateDigitalProducts(_displayProducts);
   }
 
@@ -244,6 +230,10 @@ class _ExclusiveCollectionsSectionState
   // ============================================================
 
   void _updateDigitalProducts(List<Map<String, dynamic>> products) {
+    log(
+      "Updating digital product IDs for physical conversion: "
+      "${products.length}",
+    );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) {
         return;

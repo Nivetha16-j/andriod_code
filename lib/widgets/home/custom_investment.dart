@@ -42,40 +42,41 @@ class InvestmentSection extends StatelessWidget {
 
           const SizedBox(height: 16),
 
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _InvestmentCard(
-                  image: content[0]["image"],
-                  title: content[0]["title"],
-                  description: content[0]["description"],
-                  bgColor: content[0]["bgColor"],
-                  buttonColor: content[0]["button"],
-                  onTap: () {
-                    Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => GspScreen()));
-                  },
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(
+                  child: _InvestmentCard(
+                    image: content[0]["image"],
+                    title: content[0]["title"],
+                    description: content[0]["description"],
+                    bgColor: content[0]["bgColor"],
+                    buttonColor: content[0]["button"],
+                    onTap: () {
+                      Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute(builder: (_) => GspScreen()));
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-
-              Expanded(
-                child: _InvestmentCard(
-                  image: content[1]["image"],
-                  title: content[1]["title"],
-                  description: content[1]["description"],
-                  bgColor: content[1]["bgColor"],
-                  buttonColor: content[1]["button"],
-                  onTap: () {
-                    Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => JscScreen()));
-                  },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _InvestmentCard(
+                    image: content[1]["image"],
+                    title: content[1]["title"],
+                    description: content[1]["description"],
+                    bgColor: content[1]["bgColor"],
+                    buttonColor: content[1]["button"],
+                    onTap: () {
+                      Navigator.of(
+                        context,
+                      ).push(MaterialPageRoute(builder: (_) => JscScreen()));
+                    },
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
       ),
@@ -111,25 +112,22 @@ class _InvestmentCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Image.asset(image, height: 70, width: 70, fit: BoxFit.contain),
+          Center(
+            child: Image.asset(
+              image,
+              height: 110,
+              width: 110,
+              fit: BoxFit.contain,
+            ),
+          ),
+          // const SizedBox(height: 8),
 
-              const SizedBox(width: 8),
-
-              Expanded(
-                child: TranslatedText(
-                  title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-            ],
+          // Fixed height instead of Expanded, so both titles take the same space
+          TranslatedText(
+            title,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
           ),
 
           const SizedBox(height: 8),
@@ -141,6 +139,7 @@ class _InvestmentCard extends StatelessWidget {
             style: const TextStyle(fontSize: 11, height: 1.4),
           ),
 
+          const Spacer(), // pushes the button to the bottom
           const SizedBox(height: 8),
 
           SizedBox(

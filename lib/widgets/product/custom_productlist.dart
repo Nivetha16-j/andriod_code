@@ -68,6 +68,49 @@ class _ProductListScreenState extends State<ProductListScreen> {
     'silver-bars',
   ];
 
+  double? _selectedWeightGrams;
+
+  double _roundWeight(double g) => (g * 1000).round() / 1000;
+
+  double _weightInGrams(Map product) {
+    final weight = double.tryParse('${product['weight'] ?? 0}') ?? 0;
+    final unit = (product['weight_unit'] ?? 'gram')
+        .toString()
+        .trim()
+        .toLowerCase();
+
+    switch (unit) {
+      case 'kg':
+      case 'kilogram':
+      case 'kilograms':
+        return weight * 1000;
+      case 'toz':
+      case 'troy_ounce':
+      case 'troy_ounces':
+      case 'oz':
+        return weight * 31.1035;
+      default: // gram, grams, g
+        return weight;
+    }
+  }
+
+  bool _sameWeight(double a, double b) => (a - b).abs() < 0.0005;
+
+  List<double> _availableWeights(List<dynamic> products) {
+    final set = <double>{};
+    for (final p in products) {
+      if (p is! Map) continue;
+      final w = _roundWeight(_weightInGrams(p));
+      if (w > 0) set.add(w);
+    }
+    return set.toList()..sort();
+  }
+
+  String _weightLabel(double g) {
+    final s = g == g.roundToDouble() ? g.toInt().toString() : g.toString();
+    return '$s gm';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -179,7 +222,7 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
     setState(() {
       _selectedCategoryIndex = index;
-      // _displayCount = 6;
+      _selectedWeightGrams = null; // new
       _displayCount = _pageSize;
     });
 
@@ -188,23 +231,46 @@ class _ProductListScreenState extends State<ProductListScreen> {
 
   List<dynamic> _filterProducts(List<dynamic> products) {
     final query = _searchQuery.trim().toLowerCase();
-
-    if (query.isEmpty) {
-      return products;
-    }
+    // "0.1gram", "0.1 gram", "0.1 gm" -> compared without spaces
+    final compactQuery = query.replaceAll(RegExp(r'\s+'), '');
 
     return products.where((product) {
+      if (product is! Map) return false;
+
+      // Weight filter
+      if (_selectedWeightGrams != null) {
+        final w = _roundWeight(_weightInGrams(product));
+        if (!_sameWeight(w, _selectedWeightGrams!)) return false;
+      }
+
+      // Search filter
+      if (query.isEmpty) return true;
+
       final name = product['name']?.toString().toLowerCase() ?? '';
       final brand = product['brand']?.toString().toLowerCase() ?? '';
       final metalType = product['metal_type']?.toString().toLowerCase() ?? '';
       final weight = product['weight']?.toString().toLowerCase() ?? '';
       final weightUnit = product['weight_unit']?.toString().toLowerCase() ?? '';
 
+      // Combined strings so "0.1gram" and "0.1 gram" both match
+      final weightText = '$weight$weightUnit'; // e.g. "0.1gram"
+      final grams = _roundWeight(_weightInGrams(product));
+      final gramsText = grams == grams.roundToDouble()
+          ? grams.toInt().toString()
+          : grams.toString();
+      final gramAliases =
+          '${gramsText}gram ${gramsText}grams ${gramsText}gm ${gramsText}g';
+
+      final compactName = name.replaceAll(RegExp(r'\s+'), '');
+
       return name.contains(query) ||
+          compactName.contains(compactQuery) ||
           brand.contains(query) ||
           metalType.contains(query) ||
           weight.contains(query) ||
-          weightUnit.contains(query);
+          weightUnit.contains(query) ||
+          weightText.contains(compactQuery) ||
+          gramAliases.contains(compactQuery);
     }).toList();
   }
 
@@ -227,6 +293,16 @@ class _ProductListScreenState extends State<ProductListScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _fetchProducts();
       });
+    }
+
+    final List<double> availableWeights = _availableWeights(
+      productProvider.products,
+    );
+
+    // If the selected weight doesn't exist in this tab (e.g. after refetch), clear it
+    if (_selectedWeightGrams != null &&
+        !availableWeights.any((w) => _sameWeight(w, _selectedWeightGrams!))) {
+      _selectedWeightGrams = null;
     }
 
     final displayedProducts = _filterProducts(productProvider.products);
@@ -357,6 +433,72 @@ class _ProductListScreenState extends State<ProductListScreen> {
                 },
               ),
             ),
+
+            if (availableWeights.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 38,
+                child: Row(
+                  children: [
+                    const TranslatedText(
+                      'Weight',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.black,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: availableWeights.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 10),
+                        itemBuilder: (context, index) {
+                          final w = availableWeights[index];
+                          final bool isSelected =
+                              _selectedWeightGrams != null &&
+                              _sameWeight(w, _selectedWeightGrams!);
+
+                          return GestureDetector(
+                            onTap: () {
+                              setState(() {
+                                // Tap again to clear the filter
+                                _selectedWeightGrams = isSelected ? null : w;
+                                _displayCount = _pageSize;
+                              });
+                            },
+                            child: Container(
+                              alignment: Alignment.center,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? AppColors.primaryRed
+                                    : const Color(0xFFF7E8BC),
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(color: AppColors.primaryRed),
+                              ),
+                              child: TranslatedText(
+                                _weightLabel(w),
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: isSelected
+                                      ? Colors.white
+                                      : AppColors.primaryRed,
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: 20),
 

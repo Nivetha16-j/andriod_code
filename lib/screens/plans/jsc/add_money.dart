@@ -1,6 +1,7 @@
 import 'dart:developer';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:junubullion/services/jsc_services.dart';
 import 'package:junubullion/theme/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -45,6 +46,65 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
   String selectedAmount = '50.00';
   String? selectedBankId;
   bool isSubmitting = false;
+
+  bool _isCardPaying = false;
+
+  Future<void> _payWithCard() async {
+    if (_isCardPaying) return;
+    setState(() => _isCardPaying = true);
+
+    try {
+      final response = await JscService.addCard(
+        amount: selectedAmount.replaceAll(',', ''),
+        currency: widget.currencyCode,
+      );
+      log('Card payment response: $response');
+
+      final data = response['data'];
+      if (data == null) throw Exception('Stripe payment data is missing.');
+
+      final clientSecret = data['client_secret']?.toString();
+      if (clientSecret == null || clientSecret.isEmpty) {
+        throw Exception('Stripe client secret is missing.');
+      }
+
+      log('Calling initPaymentSheet');
+      await Stripe.instance.initPaymentSheet(
+        paymentSheetParameters: SetupPaymentSheetParameters(
+          paymentIntentClientSecret: clientSecret,
+          merchantDisplayName: 'Junu Bullion',
+          allowsDelayedPaymentMethods: false,
+        ),
+      );
+
+      log('Calling presentPaymentSheet');
+      await Stripe.instance.presentPaymentSheet();
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TranslatedText('Payment completed successfully.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } on StripeException catch (e) {
+      log('StripeException: ${e.error.code} | ${e.error.message}');
+      if (!mounted) return;
+      if (e.error.code != FailureCode.Canceled) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.error.localizedMessage ?? 'Payment failed')),
+        );
+      }
+    } catch (e, st) {
+      log('Card payment error: $e', stackTrace: st);
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.toString())));
+    } finally {
+      if (mounted) setState(() => _isCardPaying = false);
+    }
+  }
 
   Map<String, dynamic>? get _selectedBank {
     if (widget.banks.isEmpty) return null;
@@ -398,74 +458,7 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
             ),
             const SizedBox(height: 8),
             InkWell(
-              onTap: () async {
-                final response = await JscService.addCard(
-                  amount: selectedAmount.replaceAll(',', ''),
-
-                  currency: widget.currencyCode,
-                );
-
-                log('Monthly payment response: $response');
-
-                final data = response['data'];
-
-                // if (data == null) {
-                //   throw Exception('Stripe payment data is missing.');
-                // }
-
-                // final clientSecret = data['client_secret']?.toString();
-                // final paymentIntentId = data['payment_intent_id']?.toString();
-                // final orderId = data['order_id'];
-
-                // if (clientSecret == null || clientSecret.isEmpty) {
-                //   throw Exception('Stripe client secret is missing.');
-                // }
-
-                // if (paymentIntentId == null || paymentIntentId.isEmpty) {
-                //   throw Exception('Stripe payment intent ID is missing.');
-                // }
-
-                // log('PaymentIntent ID: $paymentIntentId');
-                // log('Order ID: $orderId');
-                // log('Client Secret received');
-
-                // if (mounted && Navigator.of(context).canPop()) {
-                //   Navigator.of(context).pop();
-                // }
-
-                // await Stripe.instance.initPaymentSheet(
-                //   paymentSheetParameters: SetupPaymentSheetParameters(
-                //     paymentIntentClientSecret: clientSecret,
-                //     merchantDisplayName: 'Junu Bullion',
-                //     allowsDelayedPaymentMethods: false,
-                //   ),
-                // );
-
-                // await Stripe.instance.presentPaymentSheet();
-
-                // if (!mounted) return;
-
-                // log('Stripe PaymentSheet completed');
-                // log('PaymentIntent ID: $paymentIntentId');
-                // log('Order ID: $orderId');
-
-                // ScaffoldMessenger.of(context).showSnackBar(
-                //   const SnackBar(
-                //     content: TranslatedText('Payment completed successfully.'),
-                //     backgroundColor: Colors.green,
-                //   ),
-                // );
-
-                // await JscMonthlyPlanProvider().monthlyPlanSuccess(paymentIntentId);
-
-                // if (!mounted) return;
-
-                // Navigator.pushAndRemoveUntil(
-                //   context,
-                //   MaterialPageRoute(builder: (_) => const MainScreen(initialIndex: 0)),
-                //   (route) => false,
-                // );
-              },
+              onTap: _isCardPaying ? null : _payWithCard,
               borderRadius: BorderRadius.circular(20),
               child: Container(
                 width: double.infinity,

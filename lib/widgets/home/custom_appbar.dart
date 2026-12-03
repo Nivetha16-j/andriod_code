@@ -131,7 +131,7 @@ class _CustomAppBarState extends State<CustomAppBar> {
       'EUR',
       'AED',
       'CNY',
-      'TWD',
+      'NTD',
     ];
 
     return Consumer<CurrencyProvider>(

@@ -250,7 +250,7 @@ class _ContactUsScreenState extends State<ContactUsScreen> {
                                                   const SizedBox(height: 5),
 
                                                   const TranslatedText(
-                                                    "9947532323",
+                                                    "+91 8826111355",
                                                     style: TextStyle(
                                                       color: AppColors.yellow,
                                                       fontSize: 12,
