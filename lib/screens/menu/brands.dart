@@ -422,7 +422,7 @@ class _BrandScreenState extends State<BrandScreen> {
                               );
                             }
                           },
-                          child: Text(
+                          child: TranslatedText(
                             _brandPage < (filteredBrands.length / 2).ceil() - 1
                                 ? "See All"
                                 : "See Less",

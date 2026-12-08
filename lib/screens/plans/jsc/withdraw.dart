@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:junubullion/theme/app_colors.dart';
 import 'dart:developer';
 import 'package:junubullion/services/jsc_services.dart';
+import 'package:junubullion/widgets/custom_translated_text.dart';
 
 class WithdrawContent extends StatefulWidget {
   final String currencyCode;
@@ -9,12 +10,15 @@ class WithdrawContent extends StatefulWidget {
   final String availableBalance;
   final price;
 
+  final Future<void> Function()? onSuccess;
+
   const WithdrawContent({
     super.key,
     required this.currencyCode,
     required this.currencySymbol,
     required this.availableBalance,
     required this.price,
+    this.onSuccess,
   });
 
   @override
@@ -58,7 +62,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
+        TranslatedText(
           label.toUpperCase(),
           style: const TextStyle(
             fontSize: 12,
@@ -117,14 +121,18 @@ class _WithdrawContentState extends State<WithdrawContent> {
 
     if (withdrawAmount <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please select a valid amount.')),
+        const SnackBar(
+          content: TranslatedText('Please select a valid amount.'),
+        ),
       );
       return;
     }
 
     if (withdrawAmount > availableAmount) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Insufficient available balance.')),
+        const SnackBar(
+          content: TranslatedText('Insufficient available balance.'),
+        ),
       );
       return;
     }
@@ -145,7 +153,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
+          content: TranslatedText(
             response['message']?.toString() ??
                 'Withdrawal request submitted successfully.',
           ),
@@ -161,11 +169,15 @@ class _WithdrawContentState extends State<WithdrawContent> {
       setState(() {
         selectedAmount = amounts.first;
       });
+
+      await widget.onSuccess?.call(); // refresh wallet + recent activity
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+        SnackBar(
+          content: TranslatedText(e.toString().replaceFirst('Exception: ', '')),
+        ),
       );
     } finally {
       if (mounted) {
@@ -190,7 +202,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
+            const TranslatedText(
               'Withdraw',
               style: TextStyle(
                 fontSize: 16,
@@ -201,7 +213,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
 
             const SizedBox(height: 8),
 
-            const Text(
+            const TranslatedText(
               'Enter an amount and the bank account that should receive it. Your available balance stays the same until the withdrawal is marked paid.',
               style: TextStyle(
                 fontSize: 12,
@@ -212,7 +224,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
 
             const SizedBox(height: 12),
 
-            const Text(
+            const TranslatedText(
               'Amount',
               style: TextStyle(
                 fontSize: 16,
@@ -233,7 +245,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
               ),
               child: Row(
                 children: [
-                  const Text(
+                  const TranslatedText(
                     'US\$',
                     style: TextStyle(
                       color: AppColors.primaryRed,
@@ -242,7 +254,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
                     ),
                   ),
                   const SizedBox(width: 7),
-                  Text(
+                  TranslatedText(
                     selectedAmount,
                     style: const TextStyle(
                       fontSize: 18,
@@ -283,7 +295,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
                             : AppColors.pinkBorder,
                       ),
                     ),
-                    child: Text(
+                    child: TranslatedText(
                       'US\$ $amount',
                       style: TextStyle(
                         fontSize: 12,
@@ -309,7 +321,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
               child: Row(
                 children: [
                   const Expanded(
-                    child: Text(
+                    child: TranslatedText(
                       'AVAILABLE',
                       style: TextStyle(
                         fontSize: 13,
@@ -318,7 +330,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
                       ),
                     ),
                   ),
-                  Text(
+                  TranslatedText(
                     '${widget.availableBalance}',
                     style: const TextStyle(
                       fontSize: 20,
@@ -333,7 +345,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
             const SizedBox(height: 8),
 
             if (widget.price == 0.0)
-              const Text(
+              const TranslatedText(
                 'Add money before you withdraw.',
                 style: TextStyle(fontSize: 12, color: Color(0xFF8A9AB2)),
               ),
@@ -381,7 +393,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
                 child: Center(
                   child: isSubmitting
                       ? const CircularProgressIndicator(color: Colors.white)
-                      : const Text(
+                      : const TranslatedText(
                           'Withdraw',
                           style: TextStyle(
                             color: Colors.white,
@@ -396,7 +408,7 @@ class _WithdrawContentState extends State<WithdrawContent> {
             const SizedBox(height: 8),
 
             const Center(
-              child: Text(
+              child: TranslatedText(
                 'Your available balance is deducted only after the withdrawal is marked paid.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: Color(0xFF8A9AB2)),

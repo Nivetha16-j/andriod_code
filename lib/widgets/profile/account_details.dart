@@ -108,7 +108,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
                 readOnly: true,
                 suffix: TextButton(
                   onPressed: _changePhone,
-                  child: const Text(
+                  child: const TranslatedText(
                     "Change",
                     style: TextStyle(color: AppColors.mustard),
                   ),
@@ -160,7 +160,7 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
     return showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(title),
+        title: TranslatedText(title),
         content: TextField(
           controller: c,
           keyboardType: type,
@@ -169,11 +169,11 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text("Cancel"),
+            child: const TranslatedText("Cancel"),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, c.text.trim()),
-            child: const Text("OK"),
+            child: const TranslatedText("OK"),
           ),
         ],
       ),
@@ -182,7 +182,9 @@ class _AccountDetailsScreenState extends State<AccountDetailsScreen> {
 
   void _toast(String msg) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: TranslatedText(msg)));
   }
 
   Future<void> _changePhone() async {

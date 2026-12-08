@@ -2233,6 +2233,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         "delivery_option": "digital",
         "digital_type": (digitalSubtype ?? cartProvider.digitalSubtype ?? "jsc")
             .toLowerCase(),
+        "courier_service": "",
         "currency": "SGD",
         "terms": true,
       };

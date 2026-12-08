@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_stripe/flutter_stripe.dart';
 import 'package:junubullion/services/jsc_services.dart';
 import 'package:junubullion/theme/app_colors.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:junubullion/widgets/custom_translated_text.dart';
 
@@ -16,6 +17,8 @@ class AddMoneyContent extends StatefulWidget {
   final bool payNowReady;
   final bool cardReady;
 
+  final Future<void> Function()? onPaymentSuccess;
+
   const AddMoneyContent({
     super.key,
     required this.currencyCode,
@@ -25,6 +28,7 @@ class AddMoneyContent extends StatefulWidget {
     this.netBankingReady = false,
     this.payNowReady = false,
     this.cardReady = false,
+    this.onPaymentSuccess,
   });
 
   @override
@@ -49,26 +53,46 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
 
   bool _isCardPaying = false;
 
+  static const _pendingKey = 'pending_card_entry';
+  static bool _paymentInFlight = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _recoverPendingPayment();
+  }
+
   Future<void> _payWithCard() async {
-    if (_isCardPaying) return;
+    if (_isCardPaying || _paymentInFlight) return;
+    _paymentInFlight = true;
     setState(() => _isCardPaying = true);
+
+    String? entryId;
+    var sheetOpened = false;
 
     try {
       final response = await JscService.addCard(
         amount: selectedAmount.replaceAll(',', ''),
         currency: widget.currencyCode,
       );
-      log('Card payment response: $response');
 
       final data = response['data'];
-      if (data == null) throw Exception('Stripe payment data is missing.');
+      if (data is! Map) {
+        throw Exception(
+          response['message'] ?? 'Stripe payment data is missing.',
+        );
+      }
 
       final clientSecret = data['client_secret']?.toString();
       if (clientSecret == null || clientSecret.isEmpty) {
         throw Exception('Stripe client secret is missing.');
       }
 
-      log('Calling initPaymentSheet');
+      entryId = data['wallet_entry_id']?.toString();
+      if (entryId == null || entryId.isEmpty) {
+        throw Exception('Entry id is missing.');
+      }
+
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: clientSecret,
@@ -77,33 +101,114 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
         ),
       );
 
-      log('Calling presentPaymentSheet');
+      // Saved in case the app is killed while the sheet is open
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_pendingKey, entryId);
+
+      sheetOpened = true;
       await Stripe.instance.presentPaymentSheet();
 
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: TranslatedText('Payment completed successfully.'),
-          backgroundColor: Colors.green,
-        ),
-      );
+      // Paid: this entry must never be cancelled
+      sheetOpened = false;
+      await prefs.remove(_pendingKey);
+
+      final confirmed = await _confirmCardPayment(entryId);
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: TranslatedText(
+              confirmed
+                  ? 'Payment completed successfully.'
+                  : 'Payment received. Wallet update is pending. Please do not pay again.',
+            ),
+            backgroundColor: confirmed ? Colors.green : Colors.orange,
+          ),
+        );
+      }
+
+      await widget.onPaymentSuccess?.call();
     } on StripeException catch (e) {
       log('StripeException: ${e.error.code} | ${e.error.message}');
-      if (!mounted) return;
-      if (e.error.code != FailureCode.Canceled) {
+
+      // User closed the sheet, or it ended with a failure
+      if (sheetOpened && entryId != null) {
+        if (await _cancelCardPayment(entryId)) {
+          await widget.onPaymentSuccess?.call(); // refresh recent activity
+        }
+      }
+
+      if (mounted && e.error.code != FailureCode.Canceled) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.error.localizedMessage ?? 'Payment failed')),
+          SnackBar(
+            content: TranslatedText(
+              e.error.localizedMessage ?? 'Payment failed',
+            ),
+          ),
         );
       }
     } catch (e, st) {
       log('Card payment error: $e', stackTrace: st);
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(e.toString())));
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: TranslatedText(e.toString())));
+      }
     } finally {
+      _paymentInFlight = false;
       if (mounted) setState(() => _isCardPaying = false);
     }
+  }
+
+  Future<bool> _cancelCardPayment(String entryId) async {
+    try {
+      await JscService.cancelCard(entryId: entryId);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pendingKey);
+      return true;
+    } catch (e, st) {
+      log('Cancel failed: $e', stackTrace: st);
+      return false; // stays saved, retried next time
+    }
+  }
+
+  Future<void> _recoverPendingPayment() async {
+    if (_paymentInFlight) return;
+    _paymentInFlight = true;
+    _isCardPaying = true;
+
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final entryId = prefs.getString(_pendingKey);
+      if (entryId == null) return;
+
+      // The user may have paid before the app closed, so check success first
+      if (await _confirmCardPayment(entryId)) {
+        await prefs.remove(_pendingKey);
+      } else if (!await _cancelCardPayment(entryId)) {
+        return;
+      }
+
+      await widget.onPaymentSuccess?.call();
+    } catch (e, st) {
+      log('Recovery failed: $e', stackTrace: st);
+    } finally {
+      _paymentInFlight = false;
+      if (mounted) setState(() => _isCardPaying = false);
+    }
+  }
+
+  Future<bool> _confirmCardPayment(String entryId) async {
+    for (var attempt = 1; attempt <= 3; attempt++) {
+      try {
+        await JscService.getCard(entryId: entryId);
+        return true;
+      } catch (e, st) {
+        log('Confirm attempt $attempt failed: $e', stackTrace: st);
+        if (attempt < 3) await Future.delayed(Duration(seconds: attempt * 2));
+      }
+    }
+    return false;
   }
 
   Map<String, dynamic>? get _selectedBank {
@@ -153,7 +258,7 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
 
       if (!mounted) return;
 
-      if (response["status"] == true) {
+      if (response["status"] == true || response["success"] == true) {
         final dynamic orderId =
             response["data"]?["id"] ??
             response["data"]?["order_id"] ??
@@ -164,6 +269,16 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
         if (orderId == null) {
           throw Exception("Order id not received from server");
         }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: TranslatedText('Payment submitted successfully.'),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        await widget.onPaymentSuccess
+            ?.call(); // refresh wallet + recent activity
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -436,7 +551,7 @@ class _AddMoneyContentState extends State<AddMoneyContent> {
                         ),
                       ),
                     ),
-                    const Text(
+                    const TranslatedText(
                       'VISA · Mastercard',
                       style: TextStyle(
                         fontSize: 13,

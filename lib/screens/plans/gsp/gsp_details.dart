@@ -1174,7 +1174,7 @@ class InvestmentOptionCard extends StatelessWidget {
           // INR price (scales down if it's too long for the card)
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: TranslatedText(
               price,
               maxLines: 1,
               style: const TextStyle(
@@ -1188,7 +1188,7 @@ class InvestmentOptionCard extends StatelessWidget {
           const SizedBox(height: 2),
 
           // SGD amount
-          Text(
+          TranslatedText(
             sgd,
             style: const TextStyle(
               color: Color(0xffD4A017),

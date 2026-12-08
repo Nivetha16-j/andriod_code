@@ -241,7 +241,7 @@ class _OrderDetailsContentState extends State<OrderDetailsContent> {
                           ),
                           elevation: 0,
                         ),
-                        child: const Text(
+                        child: const TranslatedText(
                           "Complete Payment",
                           style: TextStyle(
                             fontSize: 14,

@@ -8,6 +8,7 @@ import 'package:junubullion/providers/address_provider.dart';
 import 'package:junubullion/providers/currency_provider.dart';
 import 'package:junubullion/providers/jsc_monthly_plan_provider.dart';
 import 'package:junubullion/screens/main_screen.dart';
+import 'package:junubullion/screens/plans/jsc/jsc_details.dart';
 import 'package:junubullion/screens/plans/jsc/jsc_investment_list.dart';
 import 'package:junubullion/services/jsc_services.dart';
 import 'package:junubullion/theme/app_colors.dart';
@@ -159,7 +160,14 @@ class _JscMonthlyInvestmentPlanContentState
     super.dispose();
   }
 
+  bool get canInvest {
+    return context.read<JscMonthlyPlanProvider>().monthlyPlan?.canInvest ??
+        false;
+  }
+
   Future<void> _payWithStripe() async {
+    if (!canInvest) return;
+
     final amount = investmentAmount;
     final minimum = minimumInvestment;
 
@@ -504,6 +512,97 @@ class _JscMonthlyInvestmentPlanContentState
                   ),
 
                   const SizedBox(height: 14),
+                  if (!canInvest) ...[
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFE9A3),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFFFD878)),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            height: 36,
+                            width: 36,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF9B1C20),
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.lock,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const TranslatedText(
+                                  'Make your first JSC purchase to start investing',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF8B1717),
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                const TranslatedText(
+                                  'Your investment plan unlocks after your first JSC product purchase. '
+                                  'Once it is done, you can add to your gold savings here anytime.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    height: 1.3,
+                                    color: Color(0xFF9B2929),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                InkWell(
+                                  onTap: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => JscScreen(),
+                                      ),
+                                    );
+                                  },
+                                  borderRadius: BorderRadius.circular(5),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 15,
+                                      vertical: 7,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      gradient: const LinearGradient(
+                                        colors: [
+                                          Color(0xFFB51F25),
+                                          Color(0xFFFFA34A),
+                                        ],
+                                      ),
+                                      borderRadius: BorderRadius.circular(5),
+                                    ),
+                                    child: const TranslatedText(
+                                      'Buy JSC Product',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
 
                   TranslatedText(
                     'Investment amount (${context.read<CurrencyProvider>().selectedCurrency.toUpperCase()})',
@@ -649,17 +748,20 @@ class _JscMonthlyInvestmentPlanContentState
                   SizedBox(
                     height: 46,
                     child: ElevatedButton.icon(
-                      onPressed: _payWithStripe,
+                      onPressed: canInvest ? _payWithStripe : null,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xffA90020),
                         foregroundColor: Colors.white,
+                        disabledBackgroundColor: const Color(
+                          0xffA90020,
+                        ).withOpacity(0.35),
+                        disabledForegroundColor: Colors.white70,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 18),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
-                      // icon: const Icon(Icons.credit_card, size: 18),
                       label: const TranslatedText(
                         'Pay with Stripe',
                         style: TextStyle(

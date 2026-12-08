@@ -75,6 +75,7 @@ class _JscWalletState extends State<JscWallet> {
   String currencySymbol = '';
   String balance = '0.00';
   String available = '0.00';
+  String walletAvailable = '0.00';
   String onHold = '0.00';
   String walletId = '-';
 
@@ -194,6 +195,7 @@ class _JscWalletState extends State<JscWallet> {
         currencyCode = code;
         currencySymbol = symbol;
         balance = (avail + hold).toStringAsFixed(2);
+        walletAvailable = avail.toStringAsFixed(2);
         available = '$symbol ${avail.toStringAsFixed(2)}';
         onHold = '$symbol ${hold.toStringAsFixed(2)}';
         walletId = cash['walletId']?.toString() ?? '-';
@@ -208,6 +210,19 @@ class _JscWalletState extends State<JscWallet> {
         isLoading = false;
         error = e.toString().replaceFirst('Exception: ', '');
       });
+    }
+  }
+
+  Future<void> _refreshWallet({bool retryAfterDelay = false}) async {
+    final currency = _lastCurrency ?? 'USD';
+    await _fetchBalance(currency);
+
+    // Card payments are confirmed by Stripe's webhook, so the entry can
+    // appear a moment later. Fetch once more to catch it.
+    if (retryAfterDelay) {
+      await Future.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      await _fetchBalance(currency);
     }
   }
 
@@ -250,7 +265,7 @@ class _JscWalletState extends State<JscWallet> {
               color: const Color(0xFFDCE9F9),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text(
+            child: TranslatedText(
               isCredit ? '+' : '−',
               style: TextStyle(
                 color: amountColor,
@@ -264,7 +279,7 @@ class _JscWalletState extends State<JscWallet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                TranslatedText(
                   title,
                   style: const TextStyle(
                     fontSize: 16,
@@ -273,7 +288,7 @@ class _JscWalletState extends State<JscWallet> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                TranslatedText(
                   pending ? '$date · Pending' : date,
                   style: const TextStyle(fontSize: 12, color: AppColors.black),
                 ),
@@ -283,7 +298,7 @@ class _JscWalletState extends State<JscWallet> {
           const SizedBox(width: 8),
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
+            child: TranslatedText(
               amount,
               maxLines: 1,
               style: TextStyle(
@@ -310,9 +325,10 @@ class _JscWalletState extends State<JscWallet> {
   Color _statusColor(String? status) {
     switch (status) {
       case 'completed':
-      case 'pending':
       case 'success':
         return const Color(0xFF1E9E4A);
+      // return AppColors.yellow;
+      case 'pending':
       case 'failed':
       case 'cancelled':
         return const Color(0xFFD32F2F);
@@ -383,13 +399,14 @@ class _JscWalletState extends State<JscWallet> {
                                 setState(() => isLoading = true);
                                 _fetchBalance(_lastCurrency ?? 'USD');
                               },
-                              child: const Text('Retry'),
+                              child: const TranslatedText('Retry'),
                             ),
                           ],
                         )
                       : JscWalletBalanceSection(
                           currencyCode: currencyCode,
                           currencySymbol: currencySymbol,
+                          walletAvailable: walletAvailable,
                           balance: balance,
                           available: available,
                           onHold: onHold,
@@ -456,7 +473,7 @@ class _JscWalletState extends State<JscWallet> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
+                                TranslatedText(
                                   tabs[index]['title'],
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -467,7 +484,7 @@ class _JscWalletState extends State<JscWallet> {
                                   ),
                                 ),
                                 const SizedBox(height: 2),
-                                Text(
+                                TranslatedText(
                                   tabs[index]['subtitle'],
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -504,6 +521,7 @@ class _JscWalletState extends State<JscWallet> {
                   netBankingReady: walletNetBankingReady,
                   payNowReady: walletPayNowReady,
                   cardReady: walletCardReady,
+                  onPaymentSuccess: () => _refreshWallet(retryAfterDelay: true),
                 )
               : WithdrawContent(
                   key: ValueKey('withdraw_$currencyCode'),
@@ -511,6 +529,7 @@ class _JscWalletState extends State<JscWallet> {
                   currencySymbol: currencySymbol,
                   availableBalance: available,
                   price: priceVal,
+                  onSuccess: () => _refreshWallet(),
                 ),
         ),
 
@@ -519,7 +538,7 @@ class _JscWalletState extends State<JscWallet> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const TranslatedText(
                 'Recent Activity',
                 style: TextStyle(
                   fontSize: 20,
@@ -563,6 +582,7 @@ class JscWalletBalanceSection extends StatelessWidget {
   final String available; // "US$ 1.05"
   final String onHold; // "US$ 0.00"
   final String walletId; // "JUNU-00195"
+  final String walletAvailable; // "US$ 1.05"
 
   const JscWalletBalanceSection({
     super.key,
@@ -572,6 +592,7 @@ class JscWalletBalanceSection extends StatelessWidget {
     required this.available,
     required this.onHold,
     required this.walletId,
+    required this.walletAvailable,
   });
 
   static const Color _label = Color(0xFFF2B27A);
@@ -596,7 +617,7 @@ class JscWalletBalanceSection extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const TranslatedText(
                       'Wallet Balance',
                       style: TextStyle(
                         color: _label,
@@ -610,7 +631,7 @@ class JscWalletBalanceSection extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.baseline,
                       textBaseline: TextBaseline.alphabetic,
                       children: [
-                        Text(
+                        TranslatedText(
                           currencySymbol,
                           style: const TextStyle(
                             color: AppColors.white,
@@ -623,8 +644,8 @@ class JscWalletBalanceSection extends StatelessWidget {
                           child: FittedBox(
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
-                            child: Text(
-                              balance,
+                            child: TranslatedText(
+                              walletAvailable,
                               maxLines: 1,
                               style: const TextStyle(
                                 color: Colors.white,
@@ -649,7 +670,7 @@ class JscWalletBalanceSection extends StatelessWidget {
                           left: 16,
                           right: 16,
                         ),
-                        child: Text(
+                        child: TranslatedText(
                           currencyCode,
                           style: const TextStyle(
                             color: AppColors.primaryRed,
@@ -694,7 +715,7 @@ class JscWalletBalanceSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
+          TranslatedText(
             label,
             style: const TextStyle(
               color: AppColors.yellow,
@@ -706,7 +727,7 @@ class JscWalletBalanceSection extends StatelessWidget {
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
-            child: Text(
+            child: TranslatedText(
               value,
               maxLines: 1,
               style: const TextStyle(

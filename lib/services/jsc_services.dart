@@ -720,6 +720,8 @@ class JscService {
     log("addCard called with currency: $currency, amount: $amount");
     final token = await SessionManager.getToken();
 
+    log("get token $token");
+
     final response = await http.post(
       Uri.parse('$baseUrl/my-wallet/add-money'),
       headers: {
@@ -741,5 +743,74 @@ class JscService {
     throw Exception(
       responseData['message'] ?? 'Unable to create Stripe payment session.',
     );
+  }
+
+  static Future<Map<String, dynamic>> getCard({required String entryId}) async {
+    final token = await SessionManager.getToken();
+
+    final uri = Uri.parse(
+      '$baseUrl/my-wallet/add-money/'
+      '${Uri.encodeComponent(entryId)}/success',
+    );
+
+    final response = await http
+        .get(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 20));
+
+    log('Card success status: ${response.statusCode}');
+    log('Card success body: ${response.body}');
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        data is Map<String, dynamic> &&
+        (data['success'] == true || data['status'] == true)) {
+      return data;
+    }
+
+    throw Exception(
+      (data is Map ? data['message'] : null) ?? 'Unable to confirm payment.',
+    );
+  }
+
+  static Future<void> cancelCard({required String entryId}) async {
+    final token = await SessionManager.getToken();
+
+    final uri = Uri.parse(
+      '$baseUrl/my-wallet/add-money/'
+      '${Uri.encodeComponent(entryId)}/cancel',
+    );
+
+    final response = await http
+        .post(
+          uri,
+          headers: {
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          },
+        )
+        .timeout(const Duration(seconds: 20));
+
+    log('Card cancel status: ${response.statusCode}');
+    log('Card cancel body: ${response.body}');
+
+    final data = jsonDecode(response.body);
+
+    if (response.statusCode < 200 ||
+        response.statusCode >= 300 ||
+        data is! Map ||
+        data['success'] == false ||
+        data['status'] == false) {
+      throw Exception(
+        (data is Map ? data['message'] : null) ?? 'Unable to cancel payment.',
+      );
+    }
   }
 }

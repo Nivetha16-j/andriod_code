@@ -11,6 +11,7 @@ class JscMonthlyPlanModel {
   final double pricePerGram;
   final String formattedPricePerGram;
   final String? stripeConfigurationError;
+  final bool canInvest;
 
   JscMonthlyPlanModel({
     required this.jscMinimumFormatted,
@@ -25,6 +26,7 @@ class JscMonthlyPlanModel {
     required this.pricePerGram,
     required this.formattedPricePerGram,
     required this.stripeConfigurationError,
+    required this.canInvest,
   });
 
   factory JscMonthlyPlanModel.fromJson(Map<String, dynamic> json) {
@@ -61,6 +63,11 @@ class JscMonthlyPlanModel {
       formattedPricePerGram: json['formattedPricePerGram']?.toString() ?? '',
 
       stripeConfigurationError: json['stripeConfigurationError']?.toString(),
+
+      canInvest:
+          json['canInvest'] == true ||
+          json['canInvest'] == 1 ||
+          json['canInvest']?.toString() == '1',
     );
   }
 }

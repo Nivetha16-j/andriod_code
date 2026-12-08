@@ -214,7 +214,7 @@ class _MetalCard extends StatelessWidget {
 
           const SizedBox(height: 4),
 
-          const Text(
+          const TranslatedText(
             'market value',
             style: TextStyle(color: Colors.white70, fontSize: 11),
           ),

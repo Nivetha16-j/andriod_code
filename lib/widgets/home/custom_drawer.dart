@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:junubullion/providers/currency_provider.dart';
 import 'package:junubullion/screens/menu/aboutus.dart';
 import 'package:junubullion/screens/menu/brands.dart';
+import 'package:junubullion/screens/menu/careers.dart';
 import 'package:junubullion/screens/menu/contactus.dart';
 import 'package:junubullion/screens/menu/faq.dart';
 import 'package:junubullion/screens/menu/privacy.dart';
@@ -352,6 +353,16 @@ class _CustomDrawerState extends State<CustomDrawer> {
                       onTap: () {
                         Navigator.of(context).push(
                           MaterialPageRoute(builder: (_) => CustomWallet()),
+                        );
+                      },
+                    ),
+                    _drawerTile(
+                      context,
+                      assetIcon: "assets/career.png",
+                      title: "Careers",
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(builder: (_) => CareersScreen()),
                         );
                       },
                     ),
