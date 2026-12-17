@@ -13,6 +13,7 @@ import 'package:junubullion/theme/app_colors.dart';
 import 'package:junubullion/widgets/custom_translated_text.dart';
 import 'package:junubullion/widgets/home/custom_drawer.dart';
 import 'package:junubullion/widgets/home/custom_appbar.dart';
+import 'package:junubullion/widgets/investment_popup.dart';
 import 'package:provider/provider.dart';
 
 class ProductListScreen extends StatefulWidget {

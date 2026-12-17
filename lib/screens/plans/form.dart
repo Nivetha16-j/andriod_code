@@ -83,6 +83,17 @@ class _ApplicationFormState extends State<ApplicationForm> {
   String _originalNomineeAddress = "";
   bool _originalDeclarationAccepted = false;
 
+  String? selectedNomineeIdType;
+  bool isUploadingNomineeIdentityFiles = false;
+  List<PlatformFile> selectedNomineeIdentityFiles = [];
+  List<String> existingNomineeIdentityFiles = [];
+
+  final TextEditingController nomineeIdNumController = TextEditingController();
+
+  String _originalNomineeIdType = "";
+  String _originalNomineeIdNumber = "";
+  List<String> _originalNomineeIdentityFiles = [];
+
   List<String> _originalIdentityFiles = [];
   int selectedTab = 0; // JSC=0 GSP=1
 
@@ -130,6 +141,7 @@ class _ApplicationFormState extends State<ApplicationForm> {
     nMobileController.dispose();
     nAddressController.dispose();
     _scrollController.dispose();
+    nomineeIdNumController.dispose();
     super.dispose();
   }
 
@@ -168,6 +180,13 @@ class _ApplicationFormState extends State<ApplicationForm> {
         (selectedRelationship ?? "") != _originalRelationship ||
         nDobController.text.trim() != _originalNomineeDob ||
         nMobileController.text.trim() != _originalNomineeMobile ||
+        (selectedNomineeIdType ?? "") != _originalNomineeIdType ||
+        nomineeIdNumController.text.trim() != _originalNomineeIdNumber ||
+        selectedNomineeIdentityFiles.isNotEmpty ||
+        !_listEquals(
+          List<String>.from(existingNomineeIdentityFiles),
+          _originalNomineeIdentityFiles,
+        ) ||
         nAddressController.text.trim() != _originalNomineeAddress ||
         isDeclarationAccepted != _originalDeclarationAccepted ||
         selectedPhoto != null ||
@@ -332,6 +351,27 @@ class _ApplicationFormState extends State<ApplicationForm> {
       return;
     }
 
+    if (selectedNomineeIdType == null || selectedNomineeIdType!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TranslatedText("Please select a nominee identity type."),
+        ),
+      );
+      return;
+    }
+
+    if (selectedNomineeIdentityFiles.isEmpty &&
+        existingNomineeIdentityFiles.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TranslatedText(
+            "Please upload the nominee identity document.",
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       isSubmitting = true;
     });
@@ -355,12 +395,15 @@ class _ApplicationFormState extends State<ApplicationForm> {
         nomineeRelationship: selectedRelationship ?? "",
         nomineeDob: _formatDateForApi(nDobController.text.trim()),
         nomineeMobile: nMobileController.text.trim(),
+        nomineeIdentityType: selectedNomineeIdType!,
+        nomineeIdentityNumber: nomineeIdNumController.text.trim(),
         nomineeAddress: nAddressController.text.trim(),
 
         declarationAccepted: isDeclarationAccepted,
 
         photo: selectedPhoto,
         identityFiles: selectedIdentityFiles,
+        nomineeIdentityFiles: selectedNomineeIdentityFiles,
       );
 
       log("JSC RESPONSE: $response");
@@ -525,6 +568,27 @@ class _ApplicationFormState extends State<ApplicationForm> {
               nAddressController.text =
                   registration["nominee_address"]?.toString() ?? "";
 
+              selectedNomineeIdType = registration["nominee_identity_type"]
+                  ?.toString();
+
+              nomineeIdNumController.text =
+                  registration["nominee_identity_number"]?.toString() ?? "";
+
+              existingNomineeIdentityFiles = [];
+              final nomineeDocs = registration["nominee_identity_document"];
+              if (nomineeDocs is List) {
+                existingNomineeIdentityFiles = nomineeDocs
+                    .map((f) => f.toString())
+                    .where((f) => f.isNotEmpty)
+                    .toList();
+              }
+
+              _originalNomineeIdType = selectedNomineeIdType ?? "";
+              _originalNomineeIdNumber = nomineeIdNumController.text.trim();
+              _originalNomineeIdentityFiles = List<String>.from(
+                existingNomineeIdentityFiles,
+              );
+
               isDeclarationAccepted =
                   registration["declaration_accepted"] == true;
 
@@ -624,6 +688,11 @@ class _ApplicationFormState extends State<ApplicationForm> {
     nDobController.clear();
     nMobileController.clear();
     nAddressController.clear();
+
+    nomineeIdNumController.clear();
+    selectedNomineeIdType = null;
+    selectedNomineeIdentityFiles.clear();
+    existingNomineeIdentityFiles.clear();
 
     selectedIdType = null;
     selectedRelationship = null;
@@ -1777,6 +1846,74 @@ class _ApplicationFormState extends State<ApplicationForm> {
     }
   }
 
+  Future<void> pickNomineeIdentityFiles() async {
+    try {
+      if (selectedNomineeIdentityFiles.length >= 2) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: TranslatedText("You can upload only 2 files."),
+          ),
+        );
+        return;
+      }
+
+      final result = await FilePicker.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: ['jpg', 'jpeg', 'png'],
+        allowMultiple: true,
+        withData: true,
+      );
+
+      if (result == null || result.files.isEmpty) return;
+
+      if (selectedNomineeIdentityFiles.length + result.files.length > 2) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: TranslatedText("You can upload a maximum of 2 files."),
+            ),
+          );
+        }
+        return;
+      }
+
+      const maxFileSize = 5 * 1024 * 1024;
+
+      for (final file in result.files) {
+        if (file.size > maxFileSize) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: TranslatedText("${file.name} is larger than 5 MB."),
+              ),
+            );
+          }
+          return;
+        }
+        if (file.bytes == null) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: TranslatedText("Unable to read ${file.name}.")),
+            );
+          }
+          return;
+        }
+      }
+
+      setState(() {
+        selectedNomineeIdentityFiles.addAll(result.files);
+      });
+
+      if (isEditMode) _checkForChanges();
+    } catch (e, stackTrace) {
+      log("NOMINEE IDENTITY FILE PICK ERROR: $e", stackTrace: stackTrace);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: TranslatedText("Failed to select files: $e")),
+      );
+    }
+  }
+
   Widget _buildNominee() {
     return Container(
       width: double.infinity,
@@ -1976,6 +2113,215 @@ class _ApplicationFormState extends State<ApplicationForm> {
                   ),
                   const SizedBox(height: 25),
 
+                  _buildLabel("Identity Type"),
+                  const SizedBox(height: 8),
+
+                  DropdownButtonFormField<String>(
+                    value: selectedNomineeIdType,
+                    dropdownColor: Colors.white,
+                    style: const TextStyle(color: Colors.black, fontSize: 14),
+                    decoration: const InputDecoration(
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 12,
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderSide: BorderSide(color: Color(0xffA7191F)),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderSide: BorderSide(
+                          color: Color(0xffA7191F),
+                          width: 1.5,
+                        ),
+                      ),
+                    ),
+                    hint: const TranslatedText(
+                      "Select Identity Type",
+                      style: TextStyle(fontSize: 12),
+                    ),
+                    items: const [
+                      DropdownMenuItem<String>(
+                        value: "Aadhar",
+                        child: TranslatedText("Aadhaar"),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: "PAN Card",
+                        child: TranslatedText("PAN Card"),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: "Passport",
+                        child: TranslatedText("Passport"),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: "Driving Licence",
+                        child: TranslatedText("Driving Licence"),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: "NRIC",
+                        child: TranslatedText("NRIC"),
+                      ),
+                      DropdownMenuItem<String>(
+                        value: "FIN",
+                        child: TranslatedText("FIN"),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      setState(() {
+                        selectedNomineeIdType = value;
+                        selectedNomineeIdentityFiles.clear();
+                      });
+                      if (isEditMode) _checkForChanges();
+                    },
+                  ),
+
+                  const SizedBox(height: 25),
+
+                  _buildLabel("Identity Number"),
+                  const SizedBox(height: 9),
+                  _buildTextField(
+                    controller: nomineeIdNumController,
+                    readOnly: false,
+                    maxLines: 1,
+                  ),
+
+                  if (selectedNomineeIdType != null) ...[
+                    const SizedBox(height: 25),
+                    _buildLabel("Upload ${selectedNomineeIdType!} Document"),
+                    const SizedBox(height: 8),
+                    const TranslatedText(
+                      "Please upload the Front & Back documents.",
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: Color(0xffA7191F),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const TranslatedText(
+                      "Upload up to 2 files (Front & Back) in JPG, JPEG or PNG format. Max 5 MB each.",
+                      style: TextStyle(fontSize: 11, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 50,
+                      child: OutlinedButton.icon(
+                        onPressed: isUploadingNomineeIdentityFiles
+                            ? null
+                            : pickNomineeIdentityFiles,
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: const Color(0xffFCFBF6),
+                          side: const BorderSide(
+                            color: Color(0xffA7191F),
+                            width: 1,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.upload_file,
+                          color: Color(0xffA7191F),
+                        ),
+                        label: TranslatedText(
+                          selectedNomineeIdentityFiles.length >= 2
+                              ? "2 Files Selected"
+                              : "Choose Files",
+                          style: const TextStyle(
+                            color: Color(0xffA7191F),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+
+                    // Previously uploaded
+                    if (existingNomineeIdentityFiles.isNotEmpty) ...[
+                      const TranslatedText(
+                        "Uploaded Documents",
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      ...existingNomineeIdentityFiles.asMap().entries.map((
+                        entry,
+                      ) {
+                        final index = entry.key;
+                        final filePath = entry.value;
+                        return _buildFileCard(
+                          thumbnail: Image.network(
+                            _getFileUrl(filePath),
+                            width: 90,
+                            height: 70,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 90,
+                              height: 70,
+                              color: Colors.grey.shade200,
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                color: Colors.grey,
+                              ),
+                            ),
+                          ),
+                          title: filePath.split('/').last,
+                          subtitle: "Previously uploaded",
+                          onDelete: () {
+                            setState(
+                              () =>
+                                  existingNomineeIdentityFiles.removeAt(index),
+                            );
+                            if (isEditMode) _checkForChanges();
+                          },
+                        );
+                      }),
+                    ],
+
+                    // Newly selected
+                    ...selectedNomineeIdentityFiles.asMap().entries.map((
+                      entry,
+                    ) {
+                      final index = entry.key;
+                      final file = entry.value;
+                      return _buildFileCard(
+                        thumbnail: file.bytes != null
+                            ? Image.memory(
+                                file.bytes!,
+                                width: 90,
+                                height: 70,
+                                fit: BoxFit.cover,
+                              )
+                            : Container(
+                                width: 90,
+                                height: 70,
+                                color: Colors.grey.shade200,
+                                child: const Icon(
+                                  Icons.image,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                        title: file.name,
+                        subtitle:
+                            "${(file.size / (1024 * 1024)).toStringAsFixed(2)} MB",
+                        onDelete: () {
+                          setState(
+                            () => selectedNomineeIdentityFiles.removeAt(index),
+                          );
+                          if (isEditMode) _checkForChanges();
+                        },
+                      );
+                    }),
+                  ],
+
+                  const SizedBox(height: 25),
+
                   _buildLabel("Nominee Address"),
                   const SizedBox(height: 9),
                   _buildTextField(
@@ -1987,6 +2333,52 @@ class _ApplicationFormState extends State<ApplicationForm> {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFileCard({
+    required Widget thumbnail,
+    required String title,
+    required String subtitle,
+    required VoidCallback onDelete,
+  }) {
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: const Color(0xffE0E0E0)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(borderRadius: BorderRadius.circular(6), child: thumbnail),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TranslatedText(
+                  title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Colors.black),
+                ),
+                const SizedBox(height: 4),
+                TranslatedText(
+                  subtitle,
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          IconButton(
+            onPressed: onDelete,
+            icon: const Icon(Icons.delete_outline, color: Color(0xffA7191F)),
+          ),
         ],
       ),
     );
@@ -2214,6 +2606,27 @@ class _ApplicationFormState extends State<ApplicationForm> {
       return;
     }
 
+    if (selectedNomineeIdType == null || selectedNomineeIdType!.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TranslatedText("Please select a nominee identity type."),
+        ),
+      );
+      return;
+    }
+
+    if (selectedNomineeIdentityFiles.isEmpty &&
+        existingNomineeIdentityFiles.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TranslatedText(
+            "Please upload the nominee identity document.",
+          ),
+        ),
+      );
+      return;
+    }
+
     setState(() {
       isSubmitting = true;
     });
@@ -2237,12 +2650,15 @@ class _ApplicationFormState extends State<ApplicationForm> {
         nomineeRelationship: selectedRelationship ?? "",
         nomineeDob: _formatDateForApi(nDobController.text.trim()),
         nomineeMobile: nMobileController.text.trim(),
+        nomineeIdentityType: selectedNomineeIdType!,
+        nomineeIdentityNumber: nomineeIdNumController.text.trim(),
         nomineeAddress: nAddressController.text.trim(),
 
         declarationAccepted: isDeclarationAccepted,
 
         photo: selectedPhoto,
         identityFiles: selectedIdentityFiles,
+        nomineeIdentityFiles: selectedNomineeIdentityFiles,
       );
 
       log(" UPDATE RESPONSE: $response");

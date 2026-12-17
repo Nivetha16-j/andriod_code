@@ -31,6 +31,7 @@ class AppRoutes {
         final String phone = args?['phoneNumber'] ?? '';
         final String verificationId = args?['verificationId'] ?? '';
 
+        // return MaterialPageRoute(builder: (_) => OTPScreen(phoneNumber: phone));
         return MaterialPageRoute(
           builder: (_) =>
               OTPScreen(phoneNumber: phone, verificationId: verificationId),

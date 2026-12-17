@@ -261,6 +261,10 @@ class CartProvider extends ChangeNotifier {
     required int productId,
     required int quantity,
   }) async {
+    // Start loading for this product
+    addingProducts.add(productId);
+    notifyListeners();
+
     try {
       log(
         '🔄 UPDATE CART -> '
@@ -276,7 +280,6 @@ class CartProvider extends ChangeNotifier {
 
       if (token == null || token.isEmpty) {
         log('❌ No token available');
-
         return false;
       }
 
@@ -298,6 +301,10 @@ class CartProvider extends ChangeNotifier {
       log("❌ Update Cart Error: $e", stackTrace: stackTrace);
 
       return false;
+    } finally {
+      // Stop loading for this product
+      addingProducts.remove(productId);
+      notifyListeners();
     }
   }
 

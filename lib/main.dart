@@ -24,6 +24,7 @@ import 'package:junubullion/providers/testimonial_provider.dart';
 import 'package:junubullion/routes/app_routes.dart';
 import 'package:junubullion/screens/balance/balancescreen.dart';
 import 'package:junubullion/services/app_bootstrap.dart';
+import 'package:junubullion/widgets/navigator.dart';
 import 'package:provider/provider.dart';
 
 Future<void> main() async {
@@ -80,6 +81,7 @@ class MyApp extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       initialRoute: AppRoutes.splash,
+      navigatorKey: navigatorKey,
       onGenerateRoute: AppRoutes.generateRoute,
       theme: ThemeData(
         fontFamily: 'Montserrat',

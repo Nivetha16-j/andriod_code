@@ -37,10 +37,26 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  bool _isValidEmail(String email) {
+    return RegExp(
+      r'^[\w.+\-]+@gmail\.com$',
+      caseSensitive: false,
+    ).hasMatch(email);
+  }
+
   Future<void> loginUser() async {
-    log("////////");
-    if (emailController.text.trim().isEmpty) {
+    final input = emailController.text.trim();
+
+    if (input.isEmpty) {
       _showToast("Please enter Email or Phone Number", isError: true);
+      return;
+    }
+
+    // Only digits, spaces, +, -, ( ) means the user typed a phone number.
+    final looksLikePhone = RegExp(r'^\+?[0-9\s\-()]+$').hasMatch(input);
+
+    if (!looksLikePhone && !_isValidEmail(input)) {
+      _showToast("Please enter a valid email address", isError: true);
       return;
     }
 

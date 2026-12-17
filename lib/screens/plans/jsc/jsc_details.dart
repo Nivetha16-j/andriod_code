@@ -1,12 +1,13 @@
 import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:junubullion/providers/cart_provider.dart';
 import 'package:junubullion/providers/convert_to_physical_provider.dart';
 import 'package:junubullion/providers/exclusive_product_provider.dart';
 import 'package:junubullion/screens/main_screen.dart';
-import 'package:junubullion/screens/menu/wallet.dart';
 import 'package:junubullion/screens/product/product_details.dart';
+import 'package:junubullion/services/brochure_services.dart';
 import 'package:junubullion/theme/app_colors.dart';
 import 'package:junubullion/widgets/custom_translated_text.dart';
 import 'package:junubullion/widgets/home/custom_bottomnavigationbar.dart';
@@ -251,6 +252,26 @@ class _JscScreenState extends State<JscScreen> {
     },
   ];
 
+  bool _isDownloading = false;
+
+  Future<void> _downloadBrochures() async {
+    setState(() => _isDownloading = true);
+
+    try {
+      await BrochureService.downloadAll(BrochureService.jscBrochures);
+      Fluttertoast.showToast(
+        msg: Platform.isAndroid
+            ? "2 brochures saved to Downloads"
+            : "2 brochures saved. Open the Files app to view them",
+      );
+    } catch (e) {
+      debugPrint('Brochure download error: $e');
+      Fluttertoast.showToast(msg: "Failed to download brochures");
+    } finally {
+      if (mounted) setState(() => _isDownloading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -339,7 +360,6 @@ class _JscScreenState extends State<JscScreen> {
 
                         const SizedBox(height: 20),
 
-                        // RichText wraps by default, so this one is fine
                         RichText(
                           text: const TextSpan(
                             style: TextStyle(
@@ -380,14 +400,9 @@ class _JscScreenState extends State<JscScreen> {
                               child: Align(
                                 alignment: Alignment.centerLeft,
                                 child: ElevatedButton(
-                                  onPressed: () {
-                                    Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                        builder: (context) => CustomWallet(),
-                                      ),
-                                    );
-                                  },
+                                  onPressed: _isDownloading
+                                      ? null
+                                      : _downloadBrochures,
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xffA72222),
                                     padding: const EdgeInsets.symmetric(
@@ -401,7 +416,7 @@ class _JscScreenState extends State<JscScreen> {
                                   child: const FittedBox(
                                     fit: BoxFit.scaleDown,
                                     child: TranslatedText(
-                                      "START INVESTING",
+                                      "Download Brochure",
                                       maxLines: 1,
                                       style: TextStyle(
                                         color: Colors.white,
@@ -416,7 +431,6 @@ class _JscScreenState extends State<JscScreen> {
 
                             const SizedBox(width: 8),
 
-                            // image scales with the screen width, capped at 100
                             Builder(
                               builder: (context) {
                                 final double imgWidth =
@@ -474,59 +488,6 @@ class _JscScreenState extends State<JscScreen> {
 
             const SizedBox(height: 18),
 
-            // Container(
-            //   margin: const EdgeInsets.all(16),
-            //   padding: const EdgeInsets.all(18),
-            //   decoration: BoxDecoration(
-            //     color: Colors.white,
-            //     borderRadius: BorderRadius.circular(6),
-            //     boxShadow: [
-            //       BoxShadow(
-            //         color: Colors.grey.withOpacity(.25),
-            //         blurRadius: 10,
-            //         offset: const Offset(0, 5),
-            //       ),
-            //     ],
-            //   ),
-            //   child: const Column(
-            //     crossAxisAlignment: CrossAxisAlignment.start,
-            //     children: [
-            //       TranslatedText(
-            //         "Junu Savings Capital (JSC) Plan",
-            //         style: TextStyle(
-            //           fontSize: 16,
-            //           fontWeight: FontWeight.w600,
-            //           color: Color(0xff9A1B1B),
-            //         ),
-            //       ),
-
-            //       SizedBox(height: 14),
-
-            //       TranslatedText(
-            //         "Junu Savings Capital (JSC) is a precious metals savings program offered by Junu Bullion that allows customers to accumulate gold or silver gradually through digital ownership backed by physical bullion. Investors can start with small amounts and build long-term wealth through regular savings.",
-            //         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-            //       ),
-
-            //       SizedBox(height: 20),
-
-            //       TranslatedText(
-            //         "What is JSC?",
-            //         style: TextStyle(
-            //           fontSize: 16,
-            //           fontWeight: FontWeight.w600,
-            //           color: Color(0xff9A1B1B),
-            //         ),
-            //       ),
-
-            //       SizedBox(height: 14),
-
-            //       TranslatedText(
-            //         "JSC is designed as a flexible savings and wealth-building solution where every gram purchased is backed by real physical gold or silver. Customers can buy digital grams, monitor their holdings online, and later sell, withdraw, or convert their holdings into physical bullion products.",
-            //         style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
-            //       ),
-            //     ],
-            //   ),
-            // ),
             Padding(
               padding: const EdgeInsets.only(left: 12.0),
               child: const TranslatedText(
@@ -540,7 +501,6 @@ class _JscScreenState extends State<JscScreen> {
               ),
             ),
 
-            // const SizedBox(height: 10),
             Consumer<ExclusiveProductProvider>(
               builder: (context, exclusiveProvider, child) {
                 if (exclusiveProvider.isLoading &&
@@ -606,176 +566,6 @@ class _JscScreenState extends State<JscScreen> {
 
             const SizedBox(height: 16),
 
-            // Column(
-            //   crossAxisAlignment: CrossAxisAlignment.start,
-            //   children: [
-            //     const Padding(
-            //       padding: EdgeInsets.only(left: 12),
-            //       child: TranslatedText(
-            //         "Investment Journey",
-            //         style: TextStyle(
-            //           color: AppColors.black,
-            //           fontWeight: FontWeight.w600,
-            //           fontSize: 20,
-            //         ),
-            //       ),
-            //     ),
-
-            //     const SizedBox(height: 16),
-
-            //     SizedBox(
-            //       height: 280,
-            //       child: ListView.separated(
-            //         scrollDirection: Axis.horizontal,
-            //         padding: const EdgeInsets.symmetric(horizontal: 12),
-            //         itemCount: journeyData.length,
-            //         separatorBuilder: (_, __) => const SizedBox(width: 16),
-            //         itemBuilder: (context, index) {
-            //           final item = journeyData[index];
-
-            //           return Container(
-            //             width: 220,
-            //             padding: const EdgeInsets.all(18),
-            //             decoration: BoxDecoration(
-            //               color: AppColors.sandal,
-            //               borderRadius: BorderRadius.circular(24),
-            //               border: Border.all(
-            //                 color: AppColors.mustard,
-            //                 width: 1,
-            //               ),
-            //             ),
-            //             child: Column(
-            //               crossAxisAlignment: CrossAxisAlignment.start,
-            //               children: [
-            //                 Container(
-            //                   padding: const EdgeInsets.symmetric(
-            //                     horizontal: 14,
-            //                     vertical: 6,
-            //                   ),
-            //                   decoration: BoxDecoration(
-            //                     color: const Color(0xFFEDEFF3),
-            //                     borderRadius: BorderRadius.circular(20),
-            //                   ),
-            //                   child: Text(
-            //                     item["tag"],
-            //                     style: TextStyle(
-            //                       fontSize: 11,
-            //                       fontWeight: FontWeight.w700,
-            //                       color: const Color(0xFF64748B),
-            //                     ),
-            //                   ),
-            //                 ),
-
-            //                 const SizedBox(height: 12),
-
-            //                 Center(
-            //                   child: Image.asset(
-            //                     item["icon"],
-            //                     width: 60,
-            //                     height: 60,
-            //                   ),
-            //                 ),
-
-            //                 const SizedBox(height: 6),
-
-            //                 Center(
-            //                   child: Text(
-            //                     item["day"],
-            //                     style: const TextStyle(
-            //                       color: Color(0xFF7A869A),
-            //                       fontSize: 14,
-            //                     ),
-            //                   ),
-            //                 ),
-
-            //                 const SizedBox(height: 6),
-
-            //                 Center(
-            //                   child: Text(
-            //                     item["title"],
-            //                     textAlign: TextAlign.center,
-            //                     style: TextStyle(
-            //                       fontSize: 14,
-            //                       fontWeight: FontWeight.w700,
-            //                       color: const Color(0xFF172B4D),
-            //                     ),
-            //                   ),
-            //                 ),
-            //                 const SizedBox(height: 6),
-            //                 // const Spacer(),
-            //                 Container(
-            //                   padding: const EdgeInsets.symmetric(
-            //                     vertical: 14,
-            //                     horizontal: 12,
-            //                   ),
-            //                   decoration: BoxDecoration(
-            //                     color: const Color(0xFFF7F7F9),
-            //                     borderRadius: BorderRadius.circular(16),
-            //                   ),
-            //                   child: Row(
-            //                     mainAxisAlignment:
-            //                         MainAxisAlignment.spaceBetween,
-            //                     children: [
-            //                       Expanded(
-            //                         child: Column(
-            //                           children: [
-            //                             const Text(
-            //                               "Minimum",
-            //                               style: TextStyle(
-            //                                 fontSize: 11,
-            //                                 color: Colors.grey,
-            //                               ),
-            //                             ),
-            //                             const SizedBox(height: 6),
-            //                             Text(
-            //                               item["min"],
-            //                               style: const TextStyle(
-            //                                 fontWeight: FontWeight.w700,
-            //                                 fontSize: 12,
-            //                               ),
-            //                             ),
-            //                           ],
-            //                         ),
-            //                       ),
-            //                       Container(
-            //                         height: 35,
-            //                         width: 1,
-            //                         color: Colors.grey.shade300,
-            //                       ),
-            //                       Expanded(
-            //                         child: Column(
-            //                           children: [
-            //                             const Text(
-            //                               "Maximum",
-            //                               style: TextStyle(
-            //                                 fontSize: 11,
-            //                                 color: Colors.grey,
-            //                               ),
-            //                             ),
-            //                             const SizedBox(height: 6),
-            //                             Text(
-            //                               item["max"],
-            //                               style: const TextStyle(
-            //                                 fontWeight: FontWeight.w700,
-            //                                 fontSize: 12,
-            //                               ),
-            //                             ),
-            //                           ],
-            //                         ),
-            //                       ),
-            //                     ],
-            //                   ),
-            //                 ),
-            //               ],
-            //             ),
-            //           );
-            //         },
-            //       ),
-            //     ),
-            //   ],
-            // ),
-
-            // const SizedBox(height: 16),
             Container(
               color: const Color(0xffF8F6F0),
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -847,45 +637,6 @@ class _JscScreenState extends State<JscScreen> {
                       ),
                     ),
                   ),
-                  // const SizedBox(height: 16),
-
-                  // Column(
-                  //   crossAxisAlignment: CrossAxisAlignment.start,
-                  //   children: [
-                  //     const TranslatedText(
-                  //       "JSC Benefits for Customers",
-                  //       style: TextStyle(
-                  //         color: Color(0xffB00000),
-                  //         fontSize: 22,
-                  //         fontWeight: FontWeight.bold,
-                  //       ),
-                  //     ),
-
-                  //     const SizedBox(height: 25),
-
-                  //     SizedBox(
-                  //       height: 450,
-                  //       child: ListView.separated(
-                  //         scrollDirection: Axis.horizontal,
-                  //         itemCount: benefits.length,
-                  //         separatorBuilder: (context, index) {
-                  //           return const SizedBox(width: 18);
-                  //         },
-                  //         itemBuilder: (context, index) {
-                  //           final benefit = benefits[index];
-
-                  //           return _benefitCard(
-                  //             title: benefit["title"] as String,
-                  //             points: List<String>.from(
-                  //               benefit["points"] as List,
-                  //             ),
-                  //             image: benefit["image"] as String,
-                  //           );
-                  //         },
-                  //       ),
-                  //     ),
-                  //   ],
-                  // ),
                   const SizedBox(height: 25),
                 ],
               ),
@@ -908,70 +659,7 @@ class _JscScreenState extends State<JscScreen> {
     );
   }
 
-  Widget _buildImage() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(2),
-      child: Image.asset(
-        "assets/emergency_safety.png",
-        width: MediaQuery.of(context).size.width * 0.5,
-        height: 220,
-        fit: BoxFit.contain,
-      ),
-    );
-  }
-
-  Widget _buildContent() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const TranslatedText(
-          "Your Emergency Safety Net",
-          style: TextStyle(
-            color: Color(0xffA51E22),
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-
-        const SizedBox(height: 5),
-
-        const TranslatedText(
-          "Gold and silver bought today grows with the market. Whether it’s for emergencies, future plans, or peace of mind — your savings are always there when you need them.",
-          style: TextStyle(fontSize: 10, color: Colors.black),
-        ),
-
-        const SizedBox(height: 5),
-
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-          decoration: BoxDecoration(
-            color: const Color(0xffFFF5A8),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: const TranslatedText(
-            "With just SGD 1 gram, you can begin building a safety net that grows while you sleep.",
-            style: TextStyle(
-              color: Color(0xff245C45),
-              fontSize: 10,
-              height: 1.3,
-              decoration: TextDecoration.underline,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
   Widget howJscWorksSection() {
-    final steps = [
-      "Join JSC",
-      "Purchase digital gold or silver grams",
-      "Track holdings through your account",
-      "Add more grams regularly",
-      "Withdraw physical bullion or sell holdings when required",
-    ];
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1086,89 +774,6 @@ class _JscScreenState extends State<JscScreen> {
       ],
     );
   }
-
-  Widget _benefitCard({
-    required String title,
-    required List<String> points,
-    required String image,
-  }) {
-    return Container(
-      width: 320,
-      padding: const EdgeInsets.fromLTRB(18, 25, 18, 18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xffB5161A), Color(0xff452020), Color(0xff003B35)],
-        ),
-        borderRadius: BorderRadius.circular(32),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          /// Title
-          TranslatedText(
-            title,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-              height: 1.25,
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: points.map((point) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const TranslatedText(
-                        "•",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-
-                      const SizedBox(width: 8),
-
-                      Expanded(
-                        child: TranslatedText(
-                          point,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 12,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
-            ),
-          ),
-
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: Image.asset(
-              image,
-              width: double.infinity,
-              height: 225,
-              fit: BoxFit.cover,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class GoalCard extends StatelessWidget {
@@ -1233,7 +838,6 @@ class GoalCard extends StatelessWidget {
 
           const SizedBox(height: 12),
 
-          // plain Column (no Expanded) so it takes the height it needs
           ...List<String>.from(goal["points"]).map((point) {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
@@ -1315,12 +919,6 @@ class _JscProductCard extends StatelessWidget {
             builder: (_) => ProductDetailsScreen(productId: productId),
           ),
         );
-        // Navigator.push(
-        //   context,
-        //   MaterialPageRoute(
-        //     builder: (_) => ProductDetailsScreen(productId: product["id"]),
-        //   ),
-        // );
       },
       child: Container(
         decoration: BoxDecoration(
@@ -1392,16 +990,6 @@ class _JscProductCard extends StatelessWidget {
               ),
             ),
 
-            // const SizedBox(height: 3),
-
-            // TranslatedText(
-            //   isInStock ? "In Stock" : "Out of Stock",
-            //   style: TextStyle(
-            //     fontSize: 12,
-            //     fontWeight: FontWeight.w600,
-            //     color: isInStock ? Colors.green : Colors.red,
-            //   ),
-            // ),
             const SizedBox(height: 4),
 
             SizedBox(
@@ -1602,8 +1190,6 @@ class _MeasureSizeState extends State<_MeasureSize> {
   }
 }
 
-/// Key Features item: illustration on top, bold centered title,
-/// small centered description underneath. No card background.
 class FeatureCard extends StatelessWidget {
   final String image;
   final String title;
@@ -1622,9 +1208,6 @@ class FeatureCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // ------------------------------------------------------
-        // ILLUSTRATION
-        // ------------------------------------------------------
         Image.asset(
           image,
           height: 90,
@@ -1637,9 +1220,6 @@ class FeatureCard extends StatelessWidget {
 
         const SizedBox(height: 22),
 
-        // ------------------------------------------------------
-        // TITLE
-        // ------------------------------------------------------
         TranslatedText(
           title,
           textAlign: TextAlign.center,
@@ -1655,9 +1235,6 @@ class FeatureCard extends StatelessWidget {
 
         const SizedBox(height: 16),
 
-        // ------------------------------------------------------
-        // DESCRIPTION (all points joined into one paragraph)
-        // ------------------------------------------------------
         TranslatedText(
           descriptions,
           textAlign: TextAlign.center,

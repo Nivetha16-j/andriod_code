@@ -23,10 +23,14 @@ class JscService {
     required String nomineeRelationship,
     required String nomineeDob,
     required String nomineeMobile,
+    required String nomineeIdentityType,
+    required String nomineeIdentityNumber,
+
     required String nomineeAddress,
     required bool declarationAccepted,
     PlatformFile? photo,
     List<PlatformFile> identityFiles = const [],
+    List<PlatformFile> nomineeIdentityFiles = const [],
   }) async {
     try {
       final token = await SessionManager.getToken();
@@ -58,6 +62,8 @@ class JscService {
         "nominee_relationship": nomineeRelationship,
         "nominee_dob": nomineeDob,
         "nominee_mobile": nomineeMobile,
+        "nominee_identity_type": nomineeIdentityType,
+        "nominee_identity_number": nomineeIdentityNumber,
         "nominee_address": nomineeAddress,
         "declaration_accepted": declarationAccepted ? "1" : "0",
       });
@@ -87,6 +93,24 @@ class JscService {
           );
 
           log("$applicationType IDENTITY FILE [$i]: ${file.path}");
+        }
+      }
+
+      // ---------------------------------------------
+      // NOMINEE IDENTITY DOCUMENTS
+      // ---------------------------------------------
+      for (int i = 0; i < nomineeIdentityFiles.length; i++) {
+        final file = nomineeIdentityFiles[i];
+
+        if (file.path != null && file.path!.trim().isNotEmpty) {
+          request.files.add(
+            await http.MultipartFile.fromPath(
+              "nominee_identity_files[$i]",
+              file.path!,
+            ),
+          );
+
+          log("$applicationType NOMINEE IDENTITY FILE [$i]: ${file.path}");
         }
       }
 

@@ -206,21 +206,15 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
   void _setDefaultAmounts() {
     final goldBalance = double.tryParse('${gold?['balance'] ?? 0}') ?? 0;
 
-    final goldMinimum =
-        double.tryParse('${gold?['minimum_balance'] ?? 50}') ?? 50;
-
     final silverBalance = double.tryParse('${silver?['balance'] ?? 0}') ?? 0;
 
-    final silverMinimum =
-        double.tryParse('${silver?['minimum_balance'] ?? 1000}') ?? 1000;
-
-    if (_goldAmountController.text.isEmpty && goldBalance >= goldMinimum) {
-      _goldAmountController.text = goldMinimum.toStringAsFixed(4);
+    if (_goldAmountController.text.isEmpty && goldBalance >= _goldMinimum) {
+      _goldAmountController.text = _goldMinimum.toStringAsFixed(4);
     }
 
     if (_silverAmountController.text.isEmpty &&
-        silverBalance >= silverMinimum) {
-      _silverAmountController.text = silverMinimum.toStringAsFixed(4);
+        silverBalance >= _silverMinimum) {
+      _silverAmountController.text = _silverMinimum.toStringAsFixed(4);
     }
   }
   // ============================================================
@@ -336,14 +330,10 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
                     borderRadius: BorderRadius.circular(7),
                   ),
                   child: TranslatedText(
-                    _isUnlocked
-                        ? 'Convert part or all of your digital holdings '
-                              'into physical products. Minimum balance to '
-                              'convert: $_goldThresholdLabel of gold or '
-                              '$_silverThresholdLabel of silver.'
-                        : 'Convert part or all of your digital holdings '
-                              'into physical products. Minimum balance to '
-                              'convert: 50 g of gold or 1 kg of silver.',
+                    'Convert part or all of your digital holdings '
+                    'into physical products. Minimum balance to '
+                    'convert: $_goldThresholdLabel of gold or '
+                    '$_silverThresholdLabel of silver.',
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w500,
@@ -360,7 +350,7 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
                 if (!_isUnlocked) ...[
                   _convertRow(
                     metal: 'Gold',
-                    available: 'Available: .... · Min: 50 g',
+                    available: 'Available: .... · Min: $_goldThresholdLabel',
                     enabled: false,
                     controller: _goldAmountController,
                     errorText: null,
@@ -372,7 +362,7 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
 
                   _convertRow(
                     metal: 'Silver',
-                    available: 'Available: .... · Min: 1 kg',
+                    available: 'Available: .... · Min: $_silverThresholdLabel',
                     enabled: false,
                     controller: _silverAmountController,
                     errorText: null,
@@ -460,24 +450,17 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
   // MINIMUM THRESHOLDS
   // ============================================================
 
-  String get _goldThresholdLabel {
-    final value = gold?['minimum_balance'];
+  // JSC: 50 g gold, 1 kg silver. GSP: 10 g gold, 200 g silver.
+  double get _goldMinimum => selectedTab == 0 ? 50 : 10;
+  double get _silverMinimum => selectedTab == 0 ? 1000 : 200;
 
-    if (value == null) {
-      return '50 g';
-    }
+  String get _goldThresholdLabel => _weightLabel(_goldMinimum);
+  String get _silverThresholdLabel => _weightLabel(_silverMinimum);
 
-    return '$value g';
-  }
-
-  String get _silverThresholdLabel {
-    final value = silver?['minimum_balance'];
-
-    if (value == null) {
-      return '1 kg';
-    }
-
-    return '$value g';
+  String _weightLabel(double grams) {
+    return grams >= 1000
+        ? '${(grams / 1000).toStringAsFixed(0)} kg'
+        : '${grams.toStringAsFixed(0)} g';
   }
 
   // ============================================================
@@ -487,18 +470,13 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
   bool get _canConvertGold {
     final balance = double.tryParse('${gold?['balance'] ?? 0}') ?? 0;
 
-    final minimum = double.tryParse('${gold?['minimum_balance'] ?? 50}') ?? 50;
-
-    return balance >= minimum;
+    return balance >= _goldMinimum;
   }
 
   bool get _canConvertSilver {
     final balance = double.tryParse('${silver?['balance'] ?? 0}') ?? 0;
 
-    final minimum =
-        double.tryParse('${silver?['minimum_balance'] ?? 1000}') ?? 1000;
-
-    return balance >= minimum;
+    return balance >= _silverMinimum;
   }
 
   // ============================================================
@@ -939,7 +917,7 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
 
       final physicalProvider = context.read<PhysicalConversionProvider>();
 
-      physicalProvider.setConversionPlan('jsc');
+      physicalProvider.setConversionPlan(selectedTab == 0 ? 'jsc' : 'gsp');
 
       await physicalProvider.fetchConversionStatus();
 
@@ -991,7 +969,7 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
 
     final balance = double.tryParse('${gold?['balance'] ?? 0}') ?? 0;
 
-    final minimum = double.tryParse('${gold?['minimum_balance'] ?? 50}') ?? 50;
+    final minimum = _goldMinimum;
 
     setState(() {
       if (entered == null) {
@@ -1019,8 +997,7 @@ class _JscConvertPhysicalSectionState extends State<JscConvertPhysicalSection> {
 
     final balance = double.tryParse('${silver?['balance'] ?? 0}') ?? 0;
 
-    final minimum =
-        double.tryParse('${silver?['minimum_balance'] ?? 1000}') ?? 1000;
+    final minimum = _silverMinimum;
 
     setState(() {
       if (entered == null) {

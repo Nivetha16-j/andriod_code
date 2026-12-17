@@ -43,6 +43,7 @@ class JscBalanceProvider extends ChangeNotifier {
   }
 
   bool isLoading = false;
+  bool _disposed = false;
 
   JscBalanceProvider() {
     balanceUnlockedNotifier.addListener(_onGlobalUnlockChanged);
@@ -59,29 +60,29 @@ class JscBalanceProvider extends ChangeNotifier {
   }
 
   Future<void> loadUnlockStatus() async {
+    // Let the current build finish before notifying anyone.
+    await Future.microtask(() {});
+    if (_disposed) return;
+
+    isLoading = true;
+    notifyListeners();
+
+    bool unlocked = false;
     try {
-      isLoading = true;
-      notifyListeners();
-
-      final unlocked = await SessionManager.isJscBalanceUnlocked();
-
-      isBalancesUnlocked = unlocked;
-
-      if (balanceUnlockedNotifier.value != unlocked) {
-        balanceUnlockedNotifier.value = unlocked;
-      }
+      unlocked = await SessionManager.isJscBalanceUnlocked();
     } catch (e) {
       debugPrint('JSC BalanceProvider load error: $e');
-
-      isBalancesUnlocked = false;
-
-      if (balanceUnlockedNotifier.value) {
-        balanceUnlockedNotifier.value = false;
-      }
-    } finally {
-      isLoading = false;
-      notifyListeners();
     }
+    if (_disposed) return;
+
+    isBalancesUnlocked = unlocked;
+    isLoading = false;
+
+    if (balanceUnlockedNotifier.value != unlocked) {
+      balanceUnlockedNotifier.value = unlocked;
+    }
+
+    notifyListeners();
   }
 
   void setUnlocked(bool value) {
@@ -120,6 +121,7 @@ class JscBalanceProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     balanceUnlockedNotifier.removeListener(_onGlobalUnlockChanged);
     super.dispose();
   }

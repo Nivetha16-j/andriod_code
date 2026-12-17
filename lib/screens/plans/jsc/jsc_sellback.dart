@@ -1005,39 +1005,56 @@ class _JscSellBackContentState extends State<JscSellBackContent> {
     return months[month - 1];
   }
 
+  // ---------------- MINIMUM BALANCES ----------------
+
+  // JSC: 50 g gold, 1 kg silver. GSP: 10 g gold, 200 g silver.
+  double get _minGoldGrams => selectedTab == 0 ? 50 : 10;
+  double get _minSilverGrams => selectedTab == 0 ? 1000 : 200;
+
+  double _toGrams(String value, String unit) {
+    final amount = double.tryParse(value) ?? 0;
+    final u = unit.toLowerCase();
+
+    if (u.contains('kg')) return amount * 1000;
+    if (u.contains('oz') || u.contains('ounce')) return amount * 31.1035;
+    return amount;
+  }
+
+  bool _canSellGold(String value, String unit) {
+    return _toGrams(value, unit) >= _minGoldGrams;
+  }
+
+  bool _canSellSilver(String value, String unit) {
+    return _toGrams(value, unit) >= _minSilverGrams;
+  }
+
   Widget _buildMinimumBalanceMessage({
     required String goldBalance,
     required String goldUnit,
     required String silverBalance,
     required String silverUnit,
   }) {
-    final gold = double.tryParse(goldBalance) ?? 0;
-
-    final silver = double.tryParse(silverBalance) ?? 0;
-
-    final goldEligible = goldUnit.toLowerCase().contains('kg')
-        ? gold >= 0.05
-        : gold >= 50;
-
-    final silverEligible = silverUnit.toLowerCase().contains('kg')
-        ? silver >= 1
-        : silver >= 1000;
-
-    if (goldEligible || silverEligible) {
+    if (_canSellGold(goldBalance, goldUnit) ||
+        _canSellSilver(silverBalance, silverUnit)) {
       return const SizedBox.shrink();
     }
 
+    final limits = selectedTab == 0
+        ? '50 g of Gold or 1 kg of Silver'
+        : '10 g of Gold or 200 g of Silver';
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: const Color(0xFFFFF8E7),
         border: Border.all(color: const Color(0xFFFFB52E), width: 1.2),
         borderRadius: BorderRadius.circular(7),
       ),
-      child: const TranslatedText(
-        'Minimum balance required for a Sell Back request: 50 g of Gold or 1 kg of Silver. Please increase your balance to become eligible for a Sell Back request.',
-        style: TextStyle(
+      child: TranslatedText(
+        'Minimum balance required for a Sell Back request: $limits. '
+        'Please increase your balance to become eligible for a Sell Back request.',
+        style: const TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w500,
           height: 1.25,
@@ -1045,26 +1062,6 @@ class _JscSellBackContentState extends State<JscSellBackContent> {
         ),
       ),
     );
-  }
-
-  bool _canSellGold(String value, String unit) {
-    final balance = double.tryParse(value) ?? 0;
-
-    if (unit.toLowerCase().contains('kg')) {
-      return balance >= 0.05;
-    }
-
-    return balance >= 50;
-  }
-
-  bool _canSellSilver(String value, String unit) {
-    final balance = double.tryParse(value) ?? 0;
-
-    if (unit.toLowerCase().contains('kg')) {
-      return balance >= 1;
-    }
-
-    return balance >= 1000;
   }
 
   String _currencySymbol(String currency) {

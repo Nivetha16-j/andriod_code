@@ -734,15 +734,19 @@ class _ExclusiveProductCard extends StatelessWidget {
       return ElevatedButton(
         onPressed: null,
         style: ElevatedButton.styleFrom(
-          backgroundColor: const Color.fromRGBO(218, 218, 218, 1),
-          foregroundColor: Colors.black54,
+          disabledBackgroundColor: const Color.fromRGBO(218, 218, 218, 1),
+          disabledForegroundColor: const Color.fromRGBO(100, 100, 100, 1),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
         ),
         child: const FittedBox(
           fit: BoxFit.scaleDown,
-          child: TranslatedText("OUT OF STOCK", maxLines: 1),
+          child: TranslatedText(
+            "OUT OF STOCK",
+            maxLines: 1,
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
         ),
       );
     }

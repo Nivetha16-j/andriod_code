@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:junubullion/providers/cart_provider.dart';
@@ -7,6 +8,7 @@ import 'package:junubullion/providers/exclusive_product_provider.dart';
 import 'package:junubullion/screens/main_screen.dart';
 import 'package:junubullion/screens/menu/wallet.dart';
 import 'package:junubullion/screens/product/product_details.dart';
+import 'package:junubullion/services/brochure_services.dart';
 import 'package:junubullion/services/jsc_services.dart';
 import 'package:junubullion/theme/app_colors.dart';
 import 'package:junubullion/widgets/custom_translated_text.dart';
@@ -25,7 +27,6 @@ class GspScreen extends StatefulWidget {
 class _GspScreenState extends State<GspScreen> {
   int _currentIndex = 0;
   final GlobalKey<ScaffoldState> scaffoldKey = GlobalKey<ScaffoldState>();
-  int? _selectedUserType;
 
   bool isLoadingApplication = true;
   bool hasGspRegistration = false;
@@ -226,6 +227,26 @@ class _GspScreenState extends State<GspScreen> {
     }
   }
 
+  bool _isDownloading = false;
+
+  Future<void> _downloadBrochures() async {
+    setState(() => _isDownloading = true);
+
+    try {
+      await BrochureService.downloadAll(BrochureService.gspBrochures);
+      Fluttertoast.showToast(
+        msg: Platform.isAndroid
+            ? "2 brochures saved to Downloads"
+            : "2 brochures saved. Open the Files app to view them",
+      );
+    } catch (e) {
+      debugPrint('Brochure download error: $e');
+      Fluttertoast.showToast(msg: "Failed to download brochures");
+    } finally {
+      if (mounted) setState(() => _isDownloading = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -307,7 +328,7 @@ class _GspScreenState extends State<GspScreen> {
                         const SizedBox(height: 24),
 
                         const TranslatedText(
-                          "Start Building Wealth From Just 1 Gram",
+                          "Start Building Wealth From Just 0.1 Gram",
                           style: TextStyle(
                             color: Color(0xffA7A9B4),
                             fontSize: 14,
@@ -321,14 +342,9 @@ class _GspScreenState extends State<GspScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             ElevatedButton(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => CustomWallet(),
-                                  ),
-                                );
-                              },
+                              onPressed: _isDownloading
+                                  ? null
+                                  : _downloadBrochures,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.mustard,
                                 shape: RoundedRectangleBorder(
@@ -336,7 +352,7 @@ class _GspScreenState extends State<GspScreen> {
                                 ),
                               ),
                               child: const TranslatedText(
-                                "INVEST NOW",
+                                "Download Brochure",
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -368,7 +384,7 @@ class _GspScreenState extends State<GspScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const TranslatedText(
-                          "Gold Savings Passbook(gsp)",
+                          "Gold Savings Passbook(GSP)",
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -379,7 +395,7 @@ class _GspScreenState extends State<GspScreen> {
                         ),
                         const SizedBox(height: 5),
                         const TranslatedText(
-                          "Start Your Gold Savings from SGD 20 Build your gold holdings gradually, with your future goals in mind. \nThe Junu Bullion Gold Savings Plan (GSP) is a smart and affordable savings program that allows customers to accumulate gold gradually through regular savings. Starting from only SGD 20, GSP helps individuals and families build long-term wealth, protect their savings from inflation, and achieve important financial goals. \nWhether you are planning for your child's education, retirement, wealth preservation, or future investments,GSP provides a simple and disciplined way to own gold over time.",
+                          "Start Your Gold Savings from SGD 20 Build your gold holdings gradually, with your future goals in mind. \nThe Junu Bullion Gold Savings Plan (GSP) is a smart and affordable savings program that allows customers to accumulate gold gradually through regular savings. Starting from only SGD 20, GSP helps individuals and families build long-term wealth, protect their savings from inflation, and achieve important financial goals. \nWhether you are planning for your child's education, retirement, wealth preservation, or future investments, GSP provides a simple and disciplined way to own gold over time.",
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 12,
@@ -707,92 +723,6 @@ class _GspScreenState extends State<GspScreen> {
       ),
     );
   }
-
-  Widget _buildDescriptionFeature({
-    required IconData icon,
-    required String title,
-  }) {
-    return Column(
-      children: [
-        SizedBox(
-          width: 140,
-          height: 140,
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: 140,
-                height: 140,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: Colors.white.withOpacity(0.25),
-                    width: 1,
-                  ),
-                ),
-              ),
-
-              CustomPaint(
-                size: const Size(110, 110),
-                painter: _DashedCirclePainter(),
-              ),
-
-              Icon(icon, color: Colors.white, size: 42),
-            ],
-          ),
-        ),
-
-        const SizedBox(height: 18),
-
-        TranslatedText(
-          title,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            height: 1.25,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _DashedCirclePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2;
-
-    final double radius = size.width / 2;
-
-    final Path path = Path();
-
-    final Rect rect = Rect.fromCircle(
-      center: Offset(size.width / 2, size.height / 2),
-      radius: radius - 2,
-    );
-
-    const int dashCount = 32;
-
-    for (int i = 0; i < dashCount; i++) {
-      final double startAngle = (2 * 3.141592653589793 / dashCount) * i;
-
-      final double sweepAngle = (2 * 3.141592653589793 / dashCount) * 0.55;
-
-      path.addArc(rect, startAngle, sweepAngle);
-    }
-
-    canvas.drawPath(path, paint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) {
-    return false;
-  }
 }
 
 class _GspProductCard extends StatelessWidget {
@@ -815,7 +745,6 @@ class _GspProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    log("productproduct/// $product");
     final int productId = int.tryParse('${product['id']}') ?? 0;
 
     final String productName = product['name']?.toString() ?? 'GSP Product';
@@ -1040,6 +969,7 @@ class _GspProductCard extends StatelessWidget {
                           : "Added to Cart")
                     : "Failed to add product",
               );
+
               if (success) {
                 MainScreen.switchTab(context, MainScreen.cartTabIndex);
               }

@@ -33,7 +33,13 @@ class MainScreen extends StatefulWidget {
   static const int cartTabIndex = 2;
 
   static void switchTab(BuildContext context, int index) {
-    context.findAncestorStateOfType<_MainScreenState>()?._switchToTab(index);
+    final state = context.findAncestorStateOfType<_MainScreenState>();
+
+    if (state != null) {
+      state._switchToTab(index);
+    } else {
+      debugPrint('❌ MainScreen state not found for tab navigation');
+    }
   }
 
   @override

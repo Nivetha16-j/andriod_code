@@ -51,11 +51,15 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
   }
 
   String? _validateEmail(String? value) {
-    if (value == null || value.trim().isEmpty) {
+    final email = value?.trim() ?? '';
+
+    if (email.isEmpty) {
       return 'Email is required';
     }
-    final emailRegex = RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$');
-    if (!emailRegex.hasMatch(value.trim())) {
+
+    final gmailRegex = RegExp(r'^[\w.+\-]+@gmail\.com$', caseSensitive: false);
+
+    if (!gmailRegex.hasMatch(email)) {
       return 'Please enter a valid email address';
     }
     return null;
@@ -151,7 +155,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
         }),
       );
 
-      log("Check Status Code: ${response.statusCode}");
+      log("Check Status Code: ${response.statusCode}.......$response");
 
       final Map<String, dynamic> responseData = jsonDecode(response.body);
 

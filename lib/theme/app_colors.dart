@@ -62,6 +62,11 @@ class AppColors {
     end: Alignment.bottomCenter,
     colors: [Color.fromRGBO(2, 17, 147, 1), Color.fromRGBO(61, 62, 76, 1)],
   );
+  static const LinearGradient popupGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color.fromRGBO(136, 28, 27, 1), Color.fromRGBO(255, 186, 73, 1)],
+  );
   static const Color white = Color.fromRGBO(255, 255, 255, 1);
   static const Color mustard = Color.fromRGBO(200, 157, 8, 1);
   static const Color lightRed = Color.fromRGBO(243, 172, 172, 0.21);
